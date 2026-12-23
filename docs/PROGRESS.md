@@ -8,6 +8,22 @@
 | Current stage | Stage 5 local release is ready for approval. GitHub publication and production verification are pending. |
 | Security | Tracked key default removed from the current tree. Original Git history still contains the revoked credential. The replacement was passed only to the verification process and the temporary handoff file was cleared. |
 
+## V2 model, Stage C evidence · 2026-12-24
+
+Scope: [SPEC_V2.md](SPEC_V2.md) Stage C. Status: code complete. **The 2026 season is not built**: it needs a FIRMS key, and none is set. No page uses v2 files yet.
+
+- **Added** `backend/app/snapshot_v2.py` (schema 2 and validator) and `scripts/build_v2.py` with `latest`, `day DATE`, `range START END`, `validate` and `compare`. Any date from 2020 can be chosen.
+- **Regression case.** 13 November 2024 09:00 UTC: 763 detections, 190 supported, 298,586 bytes raw and 72,814 gzip. The same inputs give the same snapshot id.
+- **Index.** Records each day's models, missing models, product, hash and any failed rebuild. Days that are incomplete, built within 24 hours of the target, or built from inputs the date no longer calls for are rebuilt on the next run.
+- **Real wind check.** One 14-day block for 1 to 14 November 2026 downloaded and parsed for ERA5 (44.6 s), GFS (1.9 s) and ICON (1.8 s). The block limit is now 180 s.
+- **v1 comparison, 13 November 2024.** Top 20 overlap 0 of 20. All 20 of v1's detections are passed by at least one v2 model.
+- **Review.** A separate read-only review found no key leak and no wrong numbers. It found four medium issues in incomplete, early and failed days and in the tests. All are fixed.
+- **Tests.** `python -B -m pytest -q -p no:cacheprovider --ignore=tests/browser`, run in two parts, returned 412 passed and 1 skipped. `tests/browser` returned 10 passed. Ruff passed.
+- **Not yet tested against the real service:** FIRMS availability, dated FIRMS windows, and a complete day built from live providers.
+- **Known limit.** A forced rebuild can replace a complete day with an incomplete one. It is flagged, and the next `range` run repairs it.
+
+**Next task:** set `FIRMS_MAP_KEY`, build one 2026 day as a check, then `python -m scripts.build_v2 range 2026-10-01 2026-11-30`. Stage D follows owner review.
+
 ## V2 model, Stage B evidence · 2026-12-24
 
 Scope: [SPEC_V2.md](SPEC_V2.md) Stage B. Status: complete and awaiting owner review. No snapshot or page uses it yet. v1 modules and fixtures are unchanged.

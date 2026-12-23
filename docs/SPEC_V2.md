@@ -40,7 +40,7 @@ Fetch the grid in one batched request per model. Developers report that Open-Met
 Requested by the owner on 24 December 2026: use the current year, and allow the date to be changed.
 
 - **Season archive:** one file per day for 1 October to 30 November 2026, target 09:00 UTC (14:30 IST), plus an index of available dates. The 2026 wind archive is complete for ERA5, GFS, ICON and ECMWF (checked 24 December 2026). Fires need a FIRMS key.
-- **Default day:** the 2026 day with the most detections supported by at least two models; ties go to the earlier day. The page states this rule, so the example is not hand-picked. 13 November 2024 stays as the regression case.
+- **Default day:** in the latest October–November season built, the day with the most detections supported by at least two models; ties go to the earlier day. Days with a missing weather model are used only if no complete day exists. The page states this rule, so the example is not hand-picked. 13 November 2024 stays as the regression case.
 - **Visitors** choose any date in the index, or Latest. The site is static, so a browser never calls a data provider and cannot request a date that has not been built.
 - **The owner** can build any other date or range with one command, and later from a manual GitHub Actions run.
 - **Models by age:** dates at least 10 days old use ERA5, GFS and ICON. Newer dates use GFS, ICON and ECMWF, because ERA5 arrives late. Each file names its models.
@@ -102,7 +102,7 @@ A wider spread always covers more, at the cost of a less specific answer. These 
 
 With the live model set (GFS, ICON, ECMWF) on the same date, Sangrur, Muktsar and Mansa again have all three models and Hanumangarh again has the largest share (22%). The prototype's order, led by Bathinda, came from grouping by nearest town. The interface must lead with what the models agree on, and show share beside it because the two orders differ.
 
-**Against v1.** With the draft 1 ensemble, at least 8 of v1's top 20 fires were near no path on 11 of 13 days in November 2024. Repeat this with draft 2, where the wider spread will lower the count.
+**Against v1.** On 13 November 2024, v1 and v2 share none of their top 20 detections. All 20 of v1's are passed by at least one v2 model, at v2 ranks 24 to 182. With other wind inputs for v1 the overlap was 0 to 4. This is one date and shows how far the rankings differ, not which is right. An earlier draft 1 figure, that at least 8 of v1's top 20 were near no path on 11 of 13 days, does not hold here and must not be quoted.
 
 ### Known limits
 
