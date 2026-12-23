@@ -8,6 +8,21 @@
 | Current stage | Stage 5 local release is ready for approval. GitHub publication and production verification are pending. |
 | Security | Tracked key default removed from the current tree. Original Git history still contains the revoked credential. The replacement was passed only to the verification process and the temporary handoff file was cleared. |
 
+## V2 model, Stage A evidence · 2026-12-24
+
+Scope: [SPEC_V2.md](SPEC_V2.md) Stage A, approved by the owner on 2026-12-24. Status: complete locally and awaiting owner review. No v1 score, snapshot or page uses this code yet.
+
+- **Added** `backend/app/services/wind_grid.py`. It fetches hourly 10 m and 100 m wind and mixing height on a 9 × 9 grid for the 48 hours before a target, from GFS, ICON and ECMWF (live) or ERA5, GFS and ICON (historical). One failed model is reported. Fewer than two is an error.
+- **ICON has no mixing height.** It is returned as missing, never zero. Stage B must fill it from the other models and say so.
+- **Transport.** The first live fetch failed because Open-Meteo sometimes sends slowly: one uncompressed 289 KB GFS response took 68 s, and a later one took 2 s. `provider_http.get_bytes` gained an opt-in `compressed=True` with size limits and a deadline. FIRMS and the v1 wind client do not use it.
+- **Live check.** One run for 2026-12-23 19:00 UTC returned all three models in 34.6 s with no failures. This is one run, not a reliability measurement.
+- **Independent wind check.** Adapter ERA5 against the bundled `era5_wind.nc`, 10 m wind, 225 matching node-hours, 2 to 4 November 2024: median vector difference 0.020 m/s, maximum 0.047 m/s. A reversed sign would give a median of 3.65 m/s.
+- **Tests.** `python -B -m pytest -q -p no:cacheprovider --ignore=tests/browser` returned 211 passed and 1 skipped (opt-in live FIRMS test). `tests/browser` returned 10 passed. Ruff passed. The two existing dependency warnings persist.
+- **Review.** A separate read-only review found two low-severity issues. A deeply nested malformed response could abort the ensemble; this is fixed and tested. A server that sends headers very slowly can overrun the deadline (8 s against 3 s in a local test); this remains open.
+- **Fixtures.** Four recorded responses for 2024-11-13 09:00 UTC, with checksums and credit in `tests/fixtures/wind_grid/README.md`.
+
+**Next task after owner review:** Stage B, the back-trajectory and influence model.
+
 ## Stage 5 local evidence
 
 - 2026-12-15. Implemented the approved map explorer with a collapsible ranking list, previous/next and swipe selection, local timestamps, and expandable score details. The description uses the stored angular difference and travel estimate. The dashed guide represents distance. The preview uses the 05:00 UTC observation snapshot (62 of 62 accepted). All 62 displayed scores matched the snapshot at 375, 900 and 1440 px in Chromium. Verified a touch swipe, list pagination, final selection and real tiles. The offline suite passed 82 tests with one live test deselected and the two existing warnings using `python -m pytest -q -m "not live"`. The 21-file local package passed Gitleaks. Owner review is next. Publishing remains gated.
