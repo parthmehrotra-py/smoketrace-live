@@ -35,6 +35,18 @@ Checked on 24 December 2026: ERA5, GFS, ICON and ECMWF (`ecmwf_ifs`) all return 
 
 Fetch the grid in one batched request per model. Developers report that Open-Meteo [counts each location as a call](https://github.com/amelia-m/lspc-weather/pull/248). On that basis a run costs about 243 calls, or 1,944 a day at eight runs, against a [free limit of 10,000 a day and 600 a minute](https://open-meteo.com/en/pricing). Open-Meteo rate-limited rapid elevation requests during testing, so keep the existing retry budget and never fetch from the browser.
 
+### Choosing the data
+
+Requested by the owner on 24 December 2026: use the current year, and allow the date to be changed.
+
+- **Season archive:** one file per day for 1 October to 30 November 2026, target 09:00 UTC (14:30 IST), plus an index of available dates. The 2026 wind archive is complete for ERA5, GFS, ICON and ECMWF (checked 24 December 2026). Fires need a FIRMS key.
+- **Default day:** the 2026 day with the most detections supported by at least two models; ties go to the earlier day. The page states this rule, so the example is not hand-picked. 13 November 2024 stays as the regression case.
+- **Visitors** choose any date in the index, or Latest. The site is static, so a browser never calls a data provider and cannot request a date that has not been built.
+- **The owner** can build any other date or range with one command, and later from a manual GitHub Actions run.
+- **Models by age:** dates at least 10 days old use ERA5, GFS and ICON. Newer dates use GFS, ICON and ECMWF, because ERA5 arrives late. Each file names its models.
+- **Fire product by date:** the standard product when FIRMS reports it available for the whole window, otherwise near-real-time. Never mix the two in one file, and name the one used.
+- **Request cost:** fetch wind in blocks of up to 14 days and reuse each block, about 1,215 weighted Open-Meteo calls for the season instead of about 14,800.
+
 ### Method
 
 1. **Trace the air backwards.** Start at Delhi at target hour T and step back 48 h in 15-minute steps, using the average of the wind at both ends of each step (Petterssen method). Interpolate wind linearly in space and time.
@@ -141,7 +153,7 @@ These rules follow an audit against [unslop](https://github.com/heydamir/unslop)
 
 ### Views
 
-1. **13 Nov 2024** (default): real detections, replacing the synthetic Replay. This is outside the burning season now, so Live is often quiet.
+1. **Season day** (default as defined in section 3): real 2026 detections with a date picker, replacing the synthetic Replay. This is outside the burning season now, so Latest is often quiet.
 2. **Latest:** same layout with data age, stale and unavailable states.
 3. **How it works:** method, evaluation, limits, sources and team credits.
 
@@ -171,7 +183,7 @@ Stop for owner review after each stage.
 |---|---|---|
 | A. Wind grid | Batched adapter for three models, validation, frozen fixtures | Bad units, gaps and wrong grid are rejected. One missing model is reported, not hidden. Existing tests pass. |
 | B. Paths and ranking | `trajectory.py`, `influence.py`, areas | Uniform wind matches the exact answer. Forward-then-back returns within 1% of distance. Calm, future fires and empty input are covered. v1 fixtures are unchanged. |
-| C. Snapshot v2 | New schema, v1/v2 comparison, 13 Nov case | Validator rejects inconsistent data. The build is repeatable from frozen inputs. |
+| C. Snapshot v2 | New schema, live and dated builds, 2026 season with index, v1/v2 comparison, 13 Nov 2024 regression case | Validator rejects inconsistent data. The build is repeatable from frozen inputs. |
 | D. Interface | Mockup direction in `site/` | Section 5 acceptance passes in Chromium. |
 | E. Evaluation | Section 4 | Settings commit predates results. Two runs give identical output. |
 | F. Release | Clean repo, README, Pages | Owner approves. First manual and scheduled runs are verified. |
