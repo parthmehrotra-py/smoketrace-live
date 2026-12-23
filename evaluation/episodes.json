@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "operator": "utc-arrival-proxy-v1",
+  "kind": "synthetic_fixture",
+  "episodes": [
+    {
+      "id": "synthetic-midnight",
+      "start": "2024-11-04",
+      "end": "2024-11-08",
+      "sources": {
+        "fires": {
+          "file": "fixtures/fires.csv",
+          "sha256": "bba1d6a7919dadc52373fbe8f96b2b777e3739c1e943284fcd3587c87a4fed53",
+          "product": "Hand-worked synthetic fixture",
+          "covered_utc_days": [
+            "2024-11-02",
+            "2024-11-03",
+            "2024-11-04",
+            "2024-11-05",
+            "2024-11-06",
+            "2024-11-07"
+          ]
+        },
+        "wind": {
+          "file": "fixtures/wind.csv",
+          "sha256": "f1058d142854a407a59e697bb307feec602c1df4885f975558399011743bb39e",
+          "product": "Hand-worked synthetic fixture"
+        },
+        "pm25": {
+          "file": "fixtures/pm25.csv",
+          "sha256": "76d890e3393cd7ccf918f334df440e8c10615fb2dad1db72d4da906d024bcbe0",
+          "product": "Hand-worked synthetic fixture",
+          "kind": "synthetic_fixture"
+        }
+      }
+    }
+  ]
+}

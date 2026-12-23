@@ -1,0 +1,4 @@
+# Replay manifests record checksums of the exact snapshot bytes.
+site/data/replay/*.json text eol=lf
+evaluation/episodes.json text eol=lf
+evaluation/fixtures/*.csv text eol=lf

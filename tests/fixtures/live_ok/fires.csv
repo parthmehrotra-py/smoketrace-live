@@ -1,0 +1,3 @@
+latitude,longitude,acq_date,acq_time,frp,satellite,instrument,confidence
+30.1,75.65,2024-11-04,0600,85,N20,VIIRS,n
+29.40,76.95,2024-11-04,0800,40,N20,VIIRS,h

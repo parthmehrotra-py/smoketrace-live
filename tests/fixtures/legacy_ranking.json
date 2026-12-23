@@ -1,0 +1,1743 @@
+{
+  "baseline": "8971365ccb6cf360531cabed502758660beb5f4f",
+  "request": {
+    "target_lat": 28.6139,
+    "target_lon": 77.209,
+    "target_time_hours": 81.0
+  },
+  "cases": {
+    "six_demo": {
+      "fires": [
+        {
+          "id": "F1",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "F2",
+          "lat": 29.85,
+          "lon": 76.4,
+          "frp": 60.0,
+          "acq_time_hours": 72.0,
+          "confidence": 75
+        },
+        {
+          "id": "F3",
+          "lat": 29.4,
+          "lon": 76.95,
+          "frp": 40.0,
+          "acq_time_hours": 75.0,
+          "confidence": 70
+        },
+        {
+          "id": "F4",
+          "lat": 30.9,
+          "lon": 75.85,
+          "frp": 95.0,
+          "acq_time_hours": 64.0,
+          "confidence": 90
+        },
+        {
+          "id": "F5",
+          "lat": 28.95,
+          "lon": 78.1,
+          "frp": 55.0,
+          "acq_time_hours": 74.0,
+          "confidence": 65
+        },
+        {
+          "id": "F6",
+          "lat": 27.9,
+          "lon": 77.0,
+          "frp": 30.0,
+          "acq_time_hours": 77.0,
+          "confidence": 55
+        }
+      ],
+      "wind": {
+        "speed_ms": 3.2,
+        "dir_deg": 135.0
+      },
+      "output": {
+        "target": {
+          "lat": 28.6139,
+          "lon": 77.209,
+          "time_hours": 81.0
+        },
+        "wind": {
+          "speed_ms": 3.2,
+          "dir_deg": 135.0
+        },
+        "data_source": "fixture",
+        "candidates": [
+          {
+            "fire_id": "F3",
+            "lat": 29.4,
+            "lon": 76.95,
+            "frp": 40.0,
+            "detection_confidence": 70,
+            "distance_km": 91.0,
+            "wind_aligned": true,
+            "wind_alignment_score": 0.88,
+            "time_score": 0.62,
+            "expected_travel_hours": 7.9,
+            "actual_gap_hours": 6.0,
+            "confidence": 0.845,
+            "concentration_relative": 0.913
+          },
+          {
+            "fire_id": "F2",
+            "lat": 29.85,
+            "lon": 76.4,
+            "frp": 60.0,
+            "detection_confidence": 75,
+            "distance_km": 158.3,
+            "wind_aligned": true,
+            "wind_alignment_score": 0.97,
+            "time_score": 0.31,
+            "expected_travel_hours": 13.7,
+            "actual_gap_hours": 9.0,
+            "confidence": 0.841,
+            "concentration_relative": 0.977
+          },
+          {
+            "fire_id": "F1",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "F4",
+            "lat": 30.9,
+            "lon": 75.85,
+            "frp": 95.0,
+            "detection_confidence": 90,
+            "distance_km": 286.0,
+            "wind_aligned": true,
+            "wind_alignment_score": 0.95,
+            "time_score": 0.14,
+            "expected_travel_hours": 24.8,
+            "actual_gap_hours": 17.0,
+            "confidence": 0.794,
+            "concentration_relative": 0.963
+          },
+          {
+            "fire_id": "F5",
+            "lat": 28.95,
+            "lon": 78.1,
+            "frp": 55.0,
+            "detection_confidence": 65,
+            "distance_km": 94.5,
+            "wind_aligned": false,
+            "wind_alignment_score": 0.0,
+            "time_score": 0.74,
+            "expected_travel_hours": 8.2,
+            "actual_gap_hours": 7.0,
+            "confidence": 0.148,
+            "concentration_relative": 0.0
+          },
+          {
+            "fire_id": "F6",
+            "lat": 27.9,
+            "lon": 77.0,
+            "frp": 30.0,
+            "detection_confidence": 55,
+            "distance_km": 82.0,
+            "wind_aligned": false,
+            "wind_alignment_score": 0.0,
+            "time_score": 0.46,
+            "expected_travel_hours": 7.1,
+            "actual_gap_hours": 4.0,
+            "confidence": 0.092,
+            "concentration_relative": 0.0
+          }
+        ],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  76.95,
+                  29.4
+                ]
+              },
+              "properties": {
+                "fire_id": "F3",
+                "lat": 29.4,
+                "lon": 76.95,
+                "frp": 40.0,
+                "detection_confidence": 70,
+                "distance_km": 91.0,
+                "wind_aligned": true,
+                "wind_alignment_score": 0.88,
+                "time_score": 0.62,
+                "expected_travel_hours": 7.9,
+                "actual_gap_hours": 6.0,
+                "confidence": 0.845,
+                "concentration_relative": 0.913
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  76.4,
+                  29.85
+                ]
+              },
+              "properties": {
+                "fire_id": "F2",
+                "lat": 29.85,
+                "lon": 76.4,
+                "frp": 60.0,
+                "detection_confidence": 75,
+                "distance_km": 158.3,
+                "wind_aligned": true,
+                "wind_alignment_score": 0.97,
+                "time_score": 0.31,
+                "expected_travel_hours": 13.7,
+                "actual_gap_hours": 9.0,
+                "confidence": 0.841,
+                "concentration_relative": 0.977
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "F1",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.85,
+                  30.9
+                ]
+              },
+              "properties": {
+                "fire_id": "F4",
+                "lat": 30.9,
+                "lon": 75.85,
+                "frp": 95.0,
+                "detection_confidence": 90,
+                "distance_km": 286.0,
+                "wind_aligned": true,
+                "wind_alignment_score": 0.95,
+                "time_score": 0.14,
+                "expected_travel_hours": 24.8,
+                "actual_gap_hours": 17.0,
+                "confidence": 0.794,
+                "concentration_relative": 0.963
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  78.1,
+                  28.95
+                ]
+              },
+              "properties": {
+                "fire_id": "F5",
+                "lat": 28.95,
+                "lon": 78.1,
+                "frp": 55.0,
+                "detection_confidence": 65,
+                "distance_km": 94.5,
+                "wind_aligned": false,
+                "wind_alignment_score": 0.0,
+                "time_score": 0.74,
+                "expected_travel_hours": 8.2,
+                "actual_gap_hours": 7.0,
+                "confidence": 0.148,
+                "concentration_relative": 0.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  77.0,
+                  27.9
+                ]
+              },
+              "properties": {
+                "fire_id": "F6",
+                "lat": 27.9,
+                "lon": 77.0,
+                "frp": 30.0,
+                "detection_confidence": 55,
+                "distance_km": 82.0,
+                "wind_aligned": false,
+                "wind_alignment_score": 0.0,
+                "time_score": 0.46,
+                "expected_travel_hours": 7.1,
+                "actual_gap_hours": 4.0,
+                "confidence": 0.092,
+                "concentration_relative": 0.0
+              }
+            }
+          ]
+        }
+      },
+      "raw_concentrations": [
+        7.763931551010778e-08,
+        1.1093250638902564e-14,
+        2.7729469649097316e-33,
+        1.1054106910201011e-18,
+        0.0,
+        0.0
+      ]
+    },
+    "top_15_ties": {
+      "fires": [
+        {
+          "id": "tie-17",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-16",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-15",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-14",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-13",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-12",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-11",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-10",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-09",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-08",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-07",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-06",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-05",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-04",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-03",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-02",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "tie-01",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        }
+      ],
+      "wind": {
+        "speed_ms": 3.2,
+        "dir_deg": 137.17739413459935
+      },
+      "output": {
+        "target": {
+          "lat": 28.6139,
+          "lon": 77.209,
+          "time_hours": 81.0
+        },
+        "wind": {
+          "speed_ms": 3.2,
+          "dir_deg": 137.17739413459935
+        },
+        "data_source": "fixture",
+        "candidates": [
+          {
+            "fire_id": "tie-17",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "tie-16",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "tie-15",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "tie-14",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "tie-13",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "tie-12",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "tie-11",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "tie-10",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "tie-09",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "tie-08",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "tie-07",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "tie-06",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "tie-05",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "tie-04",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "tie-03",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          }
+        ],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-17",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-16",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-15",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-14",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-13",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-12",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-11",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-10",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-09",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-08",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-07",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-06",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-05",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-04",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-03",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-02",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "tie-01",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            }
+          ]
+        }
+      },
+      "raw_concentrations": [
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07,
+        1.1065309053006577e-07
+      ]
+    },
+    "equal_positive": {
+      "fires": [
+        {
+          "id": "first",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "second",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        }
+      ],
+      "wind": {
+        "speed_ms": 3.2,
+        "dir_deg": 137.17739413459935
+      },
+      "output": {
+        "target": {
+          "lat": 28.6139,
+          "lon": 77.209,
+          "time_hours": 81.0
+        },
+        "wind": {
+          "speed_ms": 3.2,
+          "dir_deg": 137.17739413459935
+        },
+        "data_source": "fixture",
+        "candidates": [
+          {
+            "fire_id": "first",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "second",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          }
+        ],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "first",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "second",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            }
+          ]
+        }
+      },
+      "raw_concentrations": [
+        1.1065309053006577e-07,
+        1.1065309053006577e-07
+      ]
+    },
+    "all_zero": {
+      "fires": [
+        {
+          "id": "zero",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        },
+        {
+          "id": "also-zero",
+          "lat": 29.85,
+          "lon": 76.4,
+          "frp": 0,
+          "acq_time_hours": 72.0,
+          "confidence": 75
+        }
+      ],
+      "wind": {
+        "speed_ms": 3.2,
+        "dir_deg": 137.17739413459935
+      },
+      "output": {
+        "target": {
+          "lat": 28.6139,
+          "lon": 77.209,
+          "time_hours": 81.0
+        },
+        "wind": {
+          "speed_ms": 3.2,
+          "dir_deg": 137.17739413459935
+        },
+        "data_source": "fixture",
+        "candidates": [
+          {
+            "fire_id": "also-zero",
+            "lat": 29.85,
+            "lon": 76.4,
+            "frp": 0,
+            "detection_confidence": 75,
+            "distance_km": 158.3,
+            "wind_aligned": true,
+            "wind_alignment_score": 0.97,
+            "time_score": 0.31,
+            "expected_travel_hours": 13.7,
+            "actual_gap_hours": 9.0,
+            "confidence": 0.853,
+            "concentration_relative": 1.0
+          },
+          {
+            "fire_id": "zero",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          }
+        ],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  76.4,
+                  29.85
+                ]
+              },
+              "properties": {
+                "fire_id": "also-zero",
+                "lat": 29.85,
+                "lon": 76.4,
+                "frp": 0,
+                "detection_confidence": 75,
+                "distance_km": 158.3,
+                "wind_aligned": true,
+                "wind_alignment_score": 0.97,
+                "time_score": 0.31,
+                "expected_travel_hours": 13.7,
+                "actual_gap_hours": 9.0,
+                "confidence": 0.853,
+                "concentration_relative": 1.0
+              }
+            },
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "zero",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            }
+          ]
+        }
+      },
+      "raw_concentrations": [
+        0.0,
+        0.0
+      ]
+    },
+    "singleton": {
+      "fires": [
+        {
+          "id": "F1",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        }
+      ],
+      "wind": {
+        "speed_ms": 3.2,
+        "dir_deg": 137.17739413459935
+      },
+      "output": {
+        "target": {
+          "lat": 28.6139,
+          "lon": 77.209,
+          "time_hours": 81.0
+        },
+        "wind": {
+          "speed_ms": 3.2,
+          "dir_deg": 137.17739413459935
+        },
+        "data_source": "fixture",
+        "candidates": [
+          {
+            "fire_id": "F1",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.2,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.84,
+            "concentration_relative": 1.0
+          }
+        ],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "F1",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.2,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.84,
+                "concentration_relative": 1.0
+              }
+            }
+          ]
+        }
+      },
+      "raw_concentrations": [
+        1.1065309053006577e-07
+      ]
+    },
+    "wrapped_bearing": {
+      "fires": [
+        {
+          "id": "F1",
+          "lat": 28.213900000000002,
+          "lon": 77.206,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        }
+      ],
+      "wind": {
+        "speed_ms": 3.2,
+        "dir_deg": 359.0
+      },
+      "output": {
+        "target": {
+          "lat": 28.6139,
+          "lon": 77.209,
+          "time_hours": 81.0
+        },
+        "wind": {
+          "speed_ms": 3.2,
+          "dir_deg": 359.0
+        },
+        "data_source": "fixture",
+        "candidates": [
+          {
+            "fire_id": "F1",
+            "lat": 28.213900000000002,
+            "lon": 77.206,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 44.5,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.1,
+            "expected_travel_hours": 3.9,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.82,
+            "concentration_relative": 1.0
+          }
+        ],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  77.206,
+                  28.213900000000002
+                ]
+              },
+              "properties": {
+                "fire_id": "F1",
+                "lat": 28.213900000000002,
+                "lon": 77.206,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 44.5,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.1,
+                "expected_travel_hours": 3.9,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.82,
+                "concentration_relative": 1.0
+              }
+            }
+          ]
+        }
+      },
+      "raw_concentrations": [
+        1.7996551662613525e-06
+      ]
+    },
+    "future_acquisition": {
+      "fires": [
+        {
+          "id": "F1",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 82,
+          "confidence": 88
+        }
+      ],
+      "wind": {
+        "speed_ms": 3.2,
+        "dir_deg": 137.17739413459935
+      },
+      "output": {
+        "target": {
+          "lat": 28.6139,
+          "lon": 77.209,
+          "time_hours": 81.0
+        },
+        "wind": {
+          "speed_ms": 3.2,
+          "dir_deg": 137.17739413459935
+        },
+        "data_source": "fixture",
+        "candidates": [
+          {
+            "fire_id": "F1",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.0,
+            "expected_travel_hours": 19.4,
+            "actual_gap_hours": -1.0,
+            "confidence": 0.8,
+            "concentration_relative": 1.0
+          }
+        ],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "F1",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.0,
+                "expected_travel_hours": 19.4,
+                "actual_gap_hours": -1.0,
+                "confidence": 0.8,
+                "concentration_relative": 1.0
+              }
+            }
+          ]
+        }
+      },
+      "raw_concentrations": [
+        1.1065309053006577e-07
+      ]
+    },
+    "calm": {
+      "fires": [
+        {
+          "id": "F1",
+          "lat": 30.1,
+          "lon": 75.65,
+          "frp": 85.0,
+          "acq_time_hours": 68.0,
+          "confidence": 88
+        }
+      ],
+      "wind": {
+        "speed_ms": 0.0,
+        "dir_deg": 137.17739413459935
+      },
+      "output": {
+        "target": {
+          "lat": 28.6139,
+          "lon": 77.209,
+          "time_hours": 81.0
+        },
+        "wind": {
+          "speed_ms": 0.0,
+          "dir_deg": 137.17739413459935
+        },
+        "data_source": "fixture",
+        "candidates": [
+          {
+            "fire_id": "F1",
+            "lat": 30.1,
+            "lon": 75.65,
+            "frp": 85.0,
+            "detection_confidence": 88,
+            "distance_km": 223.9,
+            "wind_aligned": true,
+            "wind_alignment_score": 1.0,
+            "time_score": 0.0,
+            "expected_travel_hours": 999,
+            "actual_gap_hours": 13.0,
+            "confidence": 0.8,
+            "concentration_relative": 1.0
+          }
+        ],
+        "geojson": {
+          "type": "FeatureCollection",
+          "features": [
+            {
+              "type": "Feature",
+              "geometry": {
+                "type": "Point",
+                "coordinates": [
+                  75.65,
+                  30.1
+                ]
+              },
+              "properties": {
+                "fire_id": "F1",
+                "lat": 30.1,
+                "lon": 75.65,
+                "frp": 85.0,
+                "detection_confidence": 88,
+                "distance_km": 223.9,
+                "wind_aligned": true,
+                "wind_alignment_score": 1.0,
+                "time_score": 0.0,
+                "expected_travel_hours": 999,
+                "actual_gap_hours": 13.0,
+                "confidence": 0.8,
+                "concentration_relative": 1.0
+              }
+            }
+          ]
+        }
+      },
+      "raw_concentrations": [
+        0.0
+      ]
+    },
+    "empty": {
+      "fires": [],
+      "wind": {
+        "speed_ms": 3.2,
+        "dir_deg": 135.0
+      },
+      "exception": {
+        "type": "ValueError",
+        "message": "min() iterable argument is empty"
+      },
+      "raw_concentrations": []
+    }
+  }
+}

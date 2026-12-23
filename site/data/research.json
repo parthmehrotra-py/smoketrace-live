@@ -1,0 +1,208 @@
+{
+  "daily_empirical_series": null,
+  "daily_series_note": "Hourly inputs and daily tables are retained locally. The station archive's redistribution terms have not been established for a public release.",
+  "episodes": {
+    "jul2025": {
+      "beyond_horizon": 139,
+      "calm_detections": 0,
+      "candidate_days": 14,
+      "exclusions": {
+        "pm_coverage": 5
+      },
+      "matched_days": 9,
+      "statistics": {
+        "fire_count": {
+          "n": 9,
+          "pearson": 0.761654838113175,
+          "spearman": 0.5021692075819446
+        },
+        "total_frp_mw": {
+          "n": 9,
+          "pearson": 0.8047467220078762,
+          "spearman": 0.5277025759773515
+        },
+        "transport_relative": {
+          "n": 9,
+          "pearson": -0.3967896162658638,
+          "spearman": -0.35247602884845786
+        }
+      }
+    },
+    "nov2024": {
+      "beyond_horizon": 4923,
+      "calm_detections": 0,
+      "candidate_days": 14,
+      "exclusions": {
+        "pm_coverage": 14
+      },
+      "matched_days": 0,
+      "statistics": {
+        "fire_count": {
+          "n": 0,
+          "pearson": null,
+          "spearman": null
+        },
+        "total_frp_mw": {
+          "n": 0,
+          "pearson": null,
+          "spearman": null
+        },
+        "transport_relative": {
+          "n": 0,
+          "pearson": null,
+          "spearman": null
+        }
+      }
+    },
+    "nov2025": {
+      "beyond_horizon": 1105,
+      "calm_detections": 0,
+      "candidate_days": 14,
+      "exclusions": {
+        "pm_coverage": 7
+      },
+      "matched_days": 7,
+      "statistics": {
+        "fire_count": {
+          "n": 7,
+          "pearson": -0.0714507349380301,
+          "spearman": -0.35714285714285715
+        },
+        "total_frp_mw": {
+          "n": 7,
+          "pearson": -0.11616640709893607,
+          "spearman": -0.42857142857142855
+        },
+        "transport_relative": {
+          "n": 7,
+          "pearson": 0.5159309405948069,
+          "spearman": 0.07142857142857142
+        }
+      }
+    }
+  },
+  "kind": "ground_station",
+  "manifest_sha256": "1ff428aaa516068c0c1200d14bd353e572123a9b79861f13ce2ca18e216204c0",
+  "model_version": "gaussian-legacy-1",
+  "operator": "utc-arrival-proxy-v1",
+  "periods": [
+    {
+      "fire_detections_including_warmup": 8863,
+      "id": "nov2024",
+      "station_hours": 0,
+      "utc_end": "2024-11-14",
+      "utc_start": "2024-11-01",
+      "wind_hours_including_warmup": 384
+    },
+    {
+      "fire_detections_including_warmup": 198,
+      "id": "jul2025",
+      "station_hours": 264,
+      "utc_end": "2025-07-14",
+      "utc_start": "2025-07-01",
+      "wind_hours_including_warmup": 384
+    },
+    {
+      "fire_detections_including_warmup": 6931,
+      "id": "nov2025",
+      "station_hours": 218,
+      "utc_end": "2025-11-14",
+      "utc_start": "2025-11-01",
+      "wind_hours_including_warmup": 384
+    }
+  ],
+  "pm25": {
+    "kind": "ground_station",
+    "name": "ITO, New Delhi - CPCB",
+    "openaq_location_id": 5613,
+    "openaq_sensor_id": 12234753
+  },
+  "pooled_descriptive": {
+    "candidate_days": 42,
+    "exclusions": {
+      "pm_coverage": 26
+    },
+    "matched_days": 16,
+    "statistics": {
+      "fire_count": {
+        "n": 16,
+        "pearson": 0.8574140447789796,
+        "spearman": 0.8023688356430183
+      },
+      "total_frp_mw": {
+        "n": 16,
+        "pearson": 0.8776592487461147,
+        "spearman": 0.8000019607648235
+      },
+      "transport_relative": {
+        "n": 16,
+        "pearson": 0.8458069077218029,
+        "spearman": 0.6618022383244518
+      }
+    }
+  },
+  "required_valid_pm_hours_per_day": 18,
+  "schema_version": 1,
+  "sensitivity_analysis": {
+    "excluded_utc_days": [
+      "2025-07-06",
+      "2025-07-11",
+      "2025-07-12"
+    ],
+    "periods": {
+      "jul2025": {
+        "matched_days": 6,
+        "statistics": {
+          "fire_count": {
+            "pearson": 0.7793596303605934,
+            "spearman": 0.7247137945655605
+          },
+          "total_frp_mw": {
+            "pearson": 0.8198041749629112,
+            "spearman": 0.8406680016960504
+          },
+          "transport_relative": {
+            "pearson": -0.8089164486669619,
+            "spearman": -0.6761234037828132
+          }
+        }
+      },
+      "nov2025": {
+        "matched_days": 7,
+        "statistics": {
+          "fire_count": {
+            "pearson": -0.0714507349380301,
+            "spearman": -0.3571428571428572
+          },
+          "total_frp_mw": {
+            "pearson": -0.11616640709893605,
+            "spearman": -0.42857142857142866
+          },
+          "transport_relative": {
+            "pearson": 0.5159309405948069,
+            "spearman": 0.07142857142857144
+          }
+        }
+      },
+      "pooled": {
+        "matched_days": 13,
+        "statistics": {
+          "fire_count": {
+            "pearson": 0.8264034132287348,
+            "spearman": 0.7647875185542139
+          },
+          "total_frp_mw": {
+            "pearson": 0.8499867405746604,
+            "spearman": 0.7647875185542139
+          },
+          "transport_relative": {
+            "pearson": 0.8479142290618011,
+            "spearman": 0.6602311689843314
+          }
+        }
+      }
+    },
+    "rule": "Post hoc: omit matched UTC days whose measured PM2.5 daily mean is exactly zero"
+  },
+  "status": "preliminary_measured_comparison"
+}

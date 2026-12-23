@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmokeTrace: Attribution Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="style.css">
+<style>
+  body{height:100vh; overflow:hidden; display:flex; flex-direction:column;}
+  .nav{padding:14px 24px;}
+  .intro{
+    padding:14px 24px; background:var(--bg-alt); border-bottom:1px solid var(--line);
+    display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap;
+  }
+  .intro-line{font-size:14.5px; color:var(--text-dim); max-width:640px; line-height:1.5;}
+  .intro-line b{color:var(--text); font-weight:600;}
+  .live-stats{display:flex; gap:22px; align-items:center; flex-shrink:0;}
+  .stat{text-align:right; font-family:var(--mono);}
+  .stat .n{font-size:20px; font-weight:600; color:var(--ember); display:block; line-height:1;}
+  .stat .l{font-size:10.5px; color:var(--text-dim); text-transform:uppercase; letter-spacing:.06em;}
+  .compass-wrap{display:flex; flex-direction:column; align-items:center; gap:2px;}
+  .compass{width:34px; height:34px; position:relative;}
+  .compass svg{width:100%; height:100%;}
+  .compass .needle{transition:transform .6s ease;}
+  .compass-label{font-family:var(--mono); font-size:10px; color:var(--wind);}
+
+  .layout{flex:1; display:flex; min-height:0;}
+  #map{flex:1; background:var(--bg);}
+
+  .panel{
+    width:390px; background:var(--bg-alt); border-left:1px solid var(--line);
+    display:flex; flex-direction:column; min-height:0;
+  }
+  .panel-head{padding:18px 22px 14px; border-bottom:1px solid var(--line);}
+  .panel-head h1{
+    font-family:var(--display); font-weight:600; font-size:20px; margin:0 0 4px;
+    text-transform:uppercase; letter-spacing:.03em;
+  }
+  .panel-head p{color:var(--text-dim); font-size:13px; margin:0; line-height:1.5;}
+
+  .panel-list{flex:1; overflow-y:auto; padding:14px 22px;}
+  .list-label{
+    font-family:var(--mono); font-size:11px; letter-spacing:.1em; color:var(--text-dim);
+    text-transform:uppercase; margin:4px 0 12px; display:flex; align-items:center; gap:6px;
+  }
+
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:15px; margin-bottom:11px; cursor:pointer;
+    transition:border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+  }
+  .card:hover{border-color:var(--haze); transform:translateX(2px);}
+  .card.active{border-color:var(--ember); box-shadow:0 0 0 1px var(--ember), 0 0 18px rgba(255,107,53,.15);}
+  .card-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:9px;}
+  .card-top h3{
+    font-family:var(--display); font-weight:500; font-size:15px; margin:0;
+    display:flex; align-items:center; gap:8px; letter-spacing:.02em;
+  }
+  .rank{
+    width:22px; height:22px; border-radius:50%; background:var(--bg);
+    border:1px solid var(--line); display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:11px; color:var(--text-dim); flex-shrink:0;
+    transition:.2s;
+  }
+  .rank.top{background:var(--ember); color:#0D1013; border-color:var(--ember);}
+  .conf{font-family:var(--mono); font-size:15px; font-weight:600;}
+  .bar{height:5px; background:var(--bg); border-radius:3px; overflow:hidden; margin-bottom:10px;}
+  .bar-fill{height:100%; background:var(--ember); border-radius:3px; transition:width .6s ease;}
+  .card-meta{display:grid; grid-template-columns:1fr 1fr; gap:6px 12px; font-family:var(--mono); font-size:11.5px; color:var(--text-dim);}
+  .card-meta span b{color:var(--text);}
+  .card-meta .mi{display:inline-flex; vertical-align:-2px; margin-right:3px; opacity:.7;}
+  .tag{
+    display:inline-flex; align-items:center; gap:4px; font-family:var(--mono); font-size:10px; padding:3px 8px;
+    border-radius:100px; margin-top:9px;
+  }
+  .tag.yes{background:rgba(91,141,239,.15); color:var(--wind);}
+  .tag.no{background:rgba(155,163,170,.12); color:var(--text-dim);}
+
+  .state{padding:40px 22px; text-align:center; color:var(--text-dim); font-size:13px;}
+  .state .spinner{
+    width:26px; height:26px; border:2px solid var(--line); border-top-color:var(--ember);
+    border-radius:50%; margin:0 auto 14px; animation:spin .8s linear infinite;
+  }
+  @keyframes spin{ to{transform:rotate(360deg);} }
+  .state code{font-family:var(--mono); font-size:11px; background:var(--panel); padding:2px 6px; border-radius:4px;}
+
+  .leaflet-popup-content-wrapper{background:var(--panel); color:var(--text); border-radius:8px;}
+  .leaflet-popup-tip{background:var(--panel);}
+  .leaflet-popup-content{font-family:var(--mono); font-size:12px;}
+
+  @keyframes pulseGlow{
+    0%,100%{ filter:drop-shadow(0 0 3px rgba(255,107,53,.7)); }
+    50%{ filter:drop-shadow(0 0 11px rgba(255,107,53,1)); }
+  }
+  .top-marker{animation:pulseGlow 1.8s ease-in-out infinite;}
+
+  .credits{
+    padding:12px 22px 16px; border-top:1px solid var(--line); font-family:var(--mono);
+  }
+  .credits-label{font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--text-dim); margin-bottom:8px;}
+  .credit-row{display:flex; align-items:baseline; gap:10px; margin-bottom:5px;}
+  .credit-row .name{font-family:var(--display); text-transform:uppercase; letter-spacing:.02em; font-size:14px; color:var(--text); font-weight:500;}
+  .credit-row .role{font-size:10.5px; color:var(--text-dim);}
+
+  @media (max-width:820px){
+    .layout{flex-direction:column;}
+    .panel{width:100%; height:50vh; border-left:none; border-top:1px solid var(--line);}
+    #map{height:50vh;}
+    .intro{flex-direction:column; align-items:flex-start;}
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wordmark"><span class="bar"></span><span class="txt">Smoke<br>Trace<span>Punjab to Delhi</span></span></div>
+  <a class="navlink" href="index.html">← Home</a>
+</nav>
+
+<div class="intro">
+  <div class="intro-line" id="introLine">
+    Delhi's air didn't just get bad. <b>Something specific</b> made it worse, and we trace the smoke to find out which fire.
+  </div>
+  <div class="live-stats">
+    <div class="stat"><span class="n" id="statCount">...</span><span class="l">fires tracked</span></div>
+    <div class="stat"><span class="n" id="statConf">...</span><span class="l">avg. confidence</span></div>
+    <div class="compass-wrap">
+      <div class="compass" id="compass">
+        <svg viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="18" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+          <text x="20" y="8" text-anchor="middle" font-size="6" fill="var(--text-dim)" font-family="monospace">N</text>
+          <g class="needle" id="needle" style="transform-origin:20px 20px;">
+            <polygon points="20,7 23,20 20,17 17,20" fill="var(--wind)"/>
+            <polygon points="20,33 23,20 20,23 17,20" fill="var(--text-dim)"/>
+          </g>
+        </svg>
+      </div>
+      <span class="compass-label" id="windLabel">... m/s</span>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+  <div id="map"></div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h1>Ranked candidates</h1>
+      <p>Every fire below was run through the same plume-dispersion model. The score reflects how well its smoke, given the wind that day, could plausibly have reached the spike, not just how close it is.</p>
+    </div>
+    <div class="panel-list" id="list">
+      <div class="state">
+        <div class="spinner"></div>
+        Connecting to backend at <code>localhost:8000</code>…
+      </div>
+    </div>
+    <div class="credits">
+      <div class="credits-label">Team Codevaders</div>
+      <div class="credit-row"><span class="name">Debdut</span><span class="role">Data &amp; Modeling</span></div>
+      <div class="credit-row"><span class="name">Parth</span><span class="role">Backend &amp; API, plume model, core build</span></div>
+      <div class="credit-row"><span class="name">Sayan</span><span class="role">Frontend &amp; UI</span></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script>
+const API = "http://localhost:8000/api/demo-case";
+const map = L.map('map', { zoomControl:false }).setView([29.2, 76.5], 7);
+L.control.zoom({ position:'bottomleft' }).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; OpenStreetMap, &copy; CARTO', subdomains:'abcd', maxZoom:19
+}).addTo(map);
+
+let markers = {}, cards = {};
+const emberShade = c => c > 0.28 ? '#FF6B35' : c > 0.18 ? '#B84E28' : '#5B8DEF';
+
+async function load(){
+  try{
+    const res = await fetch(API);
+    if(!res.ok) throw new Error('bad response');
+    const data = await res.json();
+    render(data);
+  }catch(e){
+    document.getElementById('list').innerHTML = `
+      <div class="state">
+        Can't reach the backend.<br><br>
+        Run <code>python -m uvicorn app.main:app --port 8000</code> in <code>/backend</code>, then reload this page.
+      </div>`;
+  }
+}
+
+function render(data){
+  Object.values(markers).forEach(m => map.removeLayer(m));
+  markers = {};
+
+  L.circleMarker([data.target.lat, data.target.lon], {
+    radius:9, color:'#5B8DEF', weight:2, fillColor:'#5B8DEF', fillOpacity:.5
+  }).bindPopup('Delhi Replay target').addTo(map);
+
+  document.getElementById('needle').style.transform = `rotate(${data.wind.dir_deg}deg)`;
+  document.getElementById('windLabel').textContent = `${data.wind.speed_ms} m/s`;
+  document.getElementById('statCount').textContent = data.candidates.length;
+  const avgConf = data.candidates.reduce((s,c)=>s+c.confidence,0) / data.candidates.length;
+  document.getElementById('statConf').textContent = (avgConf*100).toFixed(0) + '%';
+  const windSource = data.data_source === 'replay_synthetic_fires_era5_wind'
+    ? 'bundled ERA5 wind' : 'synthetic wind';
+  document.getElementById('introLine').textContent =
+    `Offline Replay · ${data.candidates.length} synthetic fire detections · ${windSource}`;
+
+  const list = document.getElementById('list');
+  list.innerHTML = '<div class="list-label"><i data-lucide="flame" style="width:13px"></i>Ranked candidates</div>';
+  cards = {};
+
+  data.candidates.forEach((c, i) => {
+    const color = emberShade(c.confidence);
+    const m = L.circleMarker([c.lat, c.lon], {
+      radius: 7 + c.confidence*22, color, weight:1.5, fillColor:color, fillOpacity:.55,
+      className: i===0 ? 'top-marker' : ''
+    }).bindPopup(`<b>${c.fire_id}</b><br>${(c.confidence*100).toFixed(1)}% confidence<br>${c.distance_km} km away`)
+      .on('click', () => focusCard(c.fire_id));
+    m.addTo(map);
+    markers[c.fire_id] = m;
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-top">
+        <h3><span class="rank ${i===0?'top':''}">${i+1}</span>${c.fire_id}</h3>
+        <span class="conf" style="color:${color}">${(c.confidence*100).toFixed(1)}%</span>
+      </div>
+      <div class="bar"><div class="bar-fill" style="width:0%; background:${color}"></div></div>
+      <div class="card-meta">
+        <span><i data-lucide="ruler" class="mi" style="width:12px"></i>Distance <b>${c.distance_km} km</b></span>
+        <span><i data-lucide="wind" class="mi" style="width:12px"></i>Plume conc. <b>${(c.concentration_relative*100).toFixed(0)}%</b></span>
+        <span><i data-lucide="clock" class="mi" style="width:12px"></i>Time gap <b>${c.actual_gap_hours}h</b></span>
+        <span><i data-lucide="timer" class="mi" style="width:12px"></i>Expected <b>${c.expected_travel_hours}h</b></span>
+      </div>
+      <span class="tag ${c.wind_aligned?'yes':'no'}">${c.wind_aligned ? '↗ wind-aligned' : '↘ off-axis'}</span>`;
+
+    card.addEventListener('mouseenter', () => highlightMarker(c.fire_id, true));
+    card.addEventListener('mouseleave', () => highlightMarker(c.fire_id, false));
+    card.addEventListener('click', () => { map.flyTo([c.lat, c.lon], 9, {duration:.6}); m.openPopup(); focusCard(c.fire_id); });
+
+    list.appendChild(card);
+    cards[c.fire_id] = card;
+    requestAnimationFrame(() => card.querySelector('.bar-fill').style.width = (c.confidence*100)+'%');
+  });
+
+  if(window.lucide) lucide.createIcons();
+}
+
+function highlightMarker(id, on){
+  const m = markers[id];
+  if(!m) return;
+  m.setStyle({ weight: on ? 3 : 1.5 });
+  if(on) m.bringToFront();
+}
+function focusCard(id){
+  Object.entries(cards).forEach(([fid,c]) => c.classList.toggle('active', fid===id));
+}
+
+load();
+</script>
+</body>
+</html>

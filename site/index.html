@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore fire detections and relative smoke transport plausibility for Delhi.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>SmokeTrace Live</title>
+  <link rel="stylesheet" href="./vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./vendor/leaflet/leaflet.js"></script>
+  <script defer src="./vendor/motion/motion.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#candidates">Skip to candidate list</a>
+  <header class="masthead">
+    <a class="brand" href="#live">Smoke<span>Trace</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#live">Live</a><a href="#replay">Replay</a><a href="#research">Research</a><a href="#about">About</a>
+    </nav>
+    <details class="health">
+      <summary>System health</summary>
+      <div id="health-content">Waiting for snapshot.</div>
+    </details>
+  </header>
+
+  <main>
+    <section id="workspace" aria-labelledby="view-title">
+      <div class="explorer">
+        <aside id="candidates" tabindex="-1" aria-labelledby="list-title" hidden>
+          <div class="list-head">
+            <div><h2 id="list-title">Ranked detections</h2><p>Relative plausibility score / 100</p></div>
+            <button id="close-list" aria-label="Close detections">×</button>
+          </div>
+          <ol id="ranked"></ol>
+          <button id="more" hidden>Show more detections</button>
+        </aside>
+        <section class="canvas" aria-label="Detection map">
+          <div class="overview">
+            <div class="place"><h1 id="view-title">Delhi</h1><span id="summary"></span></div>
+            <div id="wind-inset" hidden><span id="wind-bearing" aria-hidden="true"></span><span id="wind-source"></span> <span id="wind-value"></span></div>
+            <span id="status" role="status" aria-live="polite">Loading</span>
+          </div>
+          <button id="toggle-list" aria-controls="candidates" aria-expanded="false" hidden><span id="count"></span></button>
+          <div id="map" aria-label="Interactive map of fire detections and the Delhi target" tabindex="-1"></div>
+          <div id="empty" hidden></div>
+          <section id="explanation" aria-labelledby="why-title" hidden>
+            <div class="fire-strip">
+              <div class="identity" aria-live="polite">
+                <h2 id="why-title">Fire <span id="detail-rank"></span></h2>
+                <p id="distance"></p>
+              </div>
+              <div class="reason"><p id="alignment"></p><p id="travel"></p></div>
+              <button id="details-toggle" aria-controls="breakdown" aria-expanded="false">View details</button>
+              <div class="steps">
+                <button id="previous" aria-label="Previous fire">←</button>
+                <button id="next">Next fire <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+            <div id="breakdown" hidden>
+              <div><h2>Why this fire?</h2><p id="observation"></p><p id="geometry"></p>
+                <p id="normalization" hidden>All plume values in this batch are equal. Each detection receives all 50 plume points.</p>
+              </div>
+              <div><div class="score-band"><span>Relative plausibility score</span><strong id="total"></strong></div>
+                <dl id="factors"></dl></div>
+            </div>
+          </section>
+        </section>
+      </div>
+      <div class="map-footer">
+        <ul class="legend" aria-label="Map legend">
+          <li><i class="fire-dot" aria-hidden="true"></i>Fire detection</li>
+          <li><i class="target-dot" aria-hidden="true"></i>Delhi</li>
+        </ul>
+        <label><input type="checkbox" id="distance-guide" checked disabled> Distance guide</label>
+        <button id="reset-map">Reset view</button>
+        <span id="tile-status" role="status"></span>
+      </div>
+      <footer class="provenance"><p id="sources"></p>
+        <p>Scores compare detections in this window. They cannot establish how much smoke reached Delhi. <a href="#research">Method and limitations</a></p>
+      </footer>
+    </section>
+
+    <article id="research" class="reading" hidden>
+      <h1>Research</h1>
+      <h2>How detections are ranked</h2>
+      <p>The Gaussian plume model estimates relative transport to a single Delhi receptor using fire radiative power and wind. The ranking assigns up to 50 points for batch-normalized plume concentration, 30 for wind alignment and 20 for travel-time consistency.</p>
+      <h2>What the score can tell you</h2>
+      <p>The model uses simplified, steady winds and treats fire radiative power as an emission proxy. Satellite overpasses and cloud cover affect detections. The model omits terrain, deposition, chemistry and emissions from other sources.</p>
+      <h2>Historical evaluation</h2>
+      <p>We compared the arrival-day transport proxy, fire detection count and total fire radiative power against measured daily PM2.5 at the <a href="https://explore.openaq.org/locations/5613">ITO CPCB station</a>. Each matched UTC day required at least 18 complete measurement hours.</p>
+      <div id="research-results" aria-live="polite"></div>
+      <p>Three July days reported a daily mean of exactly zero. A post hoc check excluding those days left the transport proxy weaker than the simpler baselines in July. The archive provided no separate quality flag for these measurements.</p>
+      <p>The results are exploratory. The two months had different conditions, so the pooled correlations can reflect differences between months. Positive correlation does not establish smoke attribution.</p>
+      <p><a href="./data/research.json">Machine-readable results and coverage</a></p>
+    </article>
+    <article id="about" class="reading" hidden>
+      <h1>About SmokeTrace</h1>
+      <p>SmokeTrace combines satellite fire detections and modelled wind with a Gaussian dispersion model. The static application reads a versioned JSON snapshot built by the Python ranking pipeline.</p>
+      <h2>Sources</h2>
+      <ul>
+        <li><a href="https://firms.modaps.eosdis.nasa.gov/api/area/">NASA LANCE FIRMS</a> provides NOAA-20 VIIRS detections for Live.</li>
+        <li><a href="https://open-meteo.com/en/docs">Open-Meteo</a> provides modelled 10 m wind. SmokeTrace converts meteorological FROM bearings to TOWARDS bearings. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></li>
+        <li>Replay uses six bundled synthetic detections and a wind value derived from a <a href="https://doi.org/10.24381/cds.adbb2d47">Copernicus Climate Change Service / ECMWF ERA5</a> subset. Contains modified Copernicus Climate Change Service information (2024).</li>
+        <li>Map tiles use <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</li>
+      </ul>
+      <h2>Team Codevaders</h2>
+      <ul><li>Debdut Pal, Data &amp; Modeling lead</li><li>Parth Mehrotra, Backend &amp; API Integration</li><li>Sayan Biswas, Frontend &amp; UI</li></ul>
+      <p><a href="https://github.com/parthmehrotra-py/SMOKETRACE">Original repository and local API instructions</a></p>
+    </article>
+    <noscript>Enable JavaScript to view the snapshot and interactive map.</noscript>
+  </main>
+</body>
+</html>

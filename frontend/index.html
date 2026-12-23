@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmokeTrace: Wildfire to Spike Attribution</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .hero{
+    position:relative; min-height:88vh; padding:64px 5vw; overflow:hidden;
+    display:grid; grid-template-columns:1fr; align-items:center;
+  }
+  .grain{position:absolute; inset:0; opacity:.05; pointer-events:none; mix-blend-mode:overlay;}
+  .diag{
+    position:absolute; top:-10%; right:8%; width:2px; height:130%;
+    background:linear-gradient(180deg, transparent, var(--ember-dim), var(--ember), transparent);
+    transform:rotate(14deg); opacity:.5;
+  }
+  .hero-grid{position:relative; z-index:2; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(260px,0.85fr); gap:56px; align-items:end;}
+  .hero-num{font-family:var(--mono); font-size:13px; color:var(--ember); letter-spacing:.14em; margin-bottom:18px; display:flex; align-items:center; gap:10px;}
+  .hero-num::before{content:''; width:34px; height:1px; background:var(--ember);}
+  h1.title{
+    font-family:var(--display); font-weight:600; line-height:1.0;
+    font-size:clamp(38px, 5.6vw, 68px); margin:0 0 22px; letter-spacing:-.01em; text-transform:uppercase;
+  }
+  h1.title .ember{color:var(--ember);}
+  .lede{font-size:16.5px; line-height:1.65; color:var(--text-dim); max-width:520px; margin:0 0 30px;}
+  .cta-row{display:flex; gap:14px; flex-wrap:wrap;}
+
+  .trace-diagram{position:relative; z-index:2; border:1px solid var(--line); background:var(--panel); padding:22px;}
+  .trace-diagram .cap{font-family:var(--mono); font-size:10.5px; color:var(--text-dim); letter-spacing:.1em; text-transform:uppercase; margin-bottom:14px;}
+  .trace-diagram svg{width:100%; height:auto; display:block;}
+  .trace-label{font-family:var(--mono); font-size:11px; fill:var(--text-dim);}
+  .trace-path{
+    stroke:var(--ember); stroke-width:2; fill:none; stroke-dasharray:6 6;
+    stroke-dashoffset:400; animation:draw 2.5s ease-out .4s forwards;
+  }
+  @keyframes draw{ to{stroke-dashoffset:0;} }
+
+  @media (max-width:860px){ .hero-grid{grid-template-columns:1fr;} }
+
+  section{padding:90px 5vw;}
+  .section-head{max-width:640px; margin-bottom:48px;}
+  .section-head h2{font-family:var(--display); font-size:clamp(28px,4vw,40px); margin:0 0 12px;}
+  .section-head p{color:var(--text-dim); font-size:16px; line-height:1.6; margin:0;}
+
+  .how-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden;}
+  .how-card{background:var(--panel); padding:28px;}
+  .how-card .k{font-family:var(--mono); font-size:12px; color:var(--ember); margin-bottom:10px;}
+  .how-card h3{font-family:var(--display); font-size:18px; margin:0 0 8px;}
+  .how-card p{color:var(--text-dim); font-size:14px; line-height:1.6; margin:0;}
+
+  .team{background:var(--bg-alt); border-top:1px solid var(--line); border-bottom:1px solid var(--line);}
+  .team-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:20px;}
+  .member{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:26px; transition:.2s;}
+  .member:hover{border-color:var(--ember); transform:translateY(-3px);}
+  .member .initial{
+    width:44px; height:44px; border-radius:50%; background:var(--bg);
+    border:1px solid var(--line); display:flex; align-items:center; justify-content:center;
+    font-family:var(--display); font-weight:700; color:var(--wind); margin-bottom:16px;
+  }
+  .member h3{font-family:var(--display); font-size:19px; margin:0 0 4px;}
+  .member .role{font-family:var(--mono); font-size:12px; color:var(--ember);}
+
+  footer{padding:36px 5vw; display:flex; justify-content:space-between; align-items:center;
+    font-family:var(--mono); font-size:12px; color:var(--text-dim); flex-wrap:wrap; gap:12px;}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wordmark"><span class="bar"></span><span class="txt">Smoke<br>Trace<span>Punjab to Delhi</span></span></div>
+  <a class="navlink" href="app.html">Launch app →</a>
+</nav>
+
+<section class="hero">
+  <svg class="grain" width="100%" height="100%">
+    <filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter>
+    <rect width="100%" height="100%" filter="url(#n)"/>
+  </svg>
+  <div class="diag"></div>
+  <div class="hero-grid">
+    <div>
+      <div class="hero-num">01 / ATTRIBUTION, NOT DETECTION</div>
+      <h1 class="title">Detection tells you<br>a fire exists. <span class="ember">This</span><br>tells you which one.</h1>
+      <p class="lede">SmokeTrace traces a Delhi air quality spike backward through wind and terrain to rank the specific stubble fires most likely responsible: physics based attribution, not just another hotspot map.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="app.html">Open the attribution map →</a>
+        <a class="btn btn-ghost" href="#how">How it works</a>
+      </div>
+    </div>
+
+    <div class="trace-diagram">
+      <div class="cap">Source to spike, one plume</div>
+      <svg viewBox="0 0 400 160">
+        <circle cx="40" cy="120" r="6" fill="var(--ember)"/>
+        <text x="26" y="144" class="trace-label">FIRE SOURCE</text>
+        <circle cx="360" cy="30" r="6" fill="var(--wind)"/>
+        <text x="270" y="16" class="trace-label">AQI SPIKE, DELHI</text>
+        <path class="trace-path" d="M40,120 C 150,130 260,20 360,30" />
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="section-head">
+    <div class="eyebrow">Method</div>
+    <h2>Backward attribution, forward physics</h2>
+    <p>For every candidate fire upwind of Delhi, we run a forward plume simulation and check whether it could plausibly reach the spike, then rank by fit, not proximity alone.</p>
+  </div>
+  <div class="how-grid">
+    <div class="how-card"><div class="k">01</div><h3>Candidate fires</h3><p>Active-fire detections across the Punjab/Haryana corridor, each with location, intensity, and detection time.</p></div>
+    <div class="how-card"><div class="k">02</div><h3>Plume simulation</h3><p>A Gaussian dispersion model projects each fire's smoke footprint downwind using local wind speed and direction.</p></div>
+    <div class="how-card"><div class="k">03</div><h3>Scoring</h3><p>Candidates are scored on plume concentration at the spike site, wind alignment, and travel-time consistency.</p></div>
+    <div class="how-card"><div class="k">04</div><h3>Ranked output</h3><p>A confidence-ranked shortlist of the fires most likely responsible, not a binary yes or no.</p></div>
+  </div>
+</section>
+
+<section class="team">
+  <div class="section-head">
+    <div class="eyebrow">Team</div>
+    <h2>Codevaders</h2>
+  </div>
+  <div class="team-grid">
+    <div class="member"><div class="initial">D</div><h3>Debdut</h3><div class="role">LEAD · MODEL & DATA</div></div>
+    <div class="member"><div class="initial">S</div><h3>Sayan</h3><div class="role">FRONTEND</div></div>
+    <div class="member"><div class="initial">P</div><h3>Parth</h3><div class="role">FULL STACK · BACKEND</div></div>
+  </div>
+</section>
+
+<footer>
+  <div>SmokeTrace, built for AI First Hackathon, Summer School '26</div>
+  <div>Demo runs on a validated historical smog scenario</div>
+</footer>
+
+
+</body>
+</html>

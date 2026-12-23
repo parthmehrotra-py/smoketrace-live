@@ -1,0 +1,73 @@
+# Stage 5 pre-publication review · 2026-12-12
+
+| Item | Recorded state |
+|---|---|
+| Repository | https://github.com/parthmehrotra-py/SMOKETRACE cloned into the initially empty dedicated workspace. The enclosing unrelated Git tree was excluded. |
+| Baseline | origin/main and local main at 8971365ccb6cf360531cabed502758660beb5f4f, “Update README.md”. The local working branch starts at the same commit. |
+| Approval | The owner approved the Stage 4 empirical run and requested Stage 5 preparation and testing. Publication requires a separate approval. |
+| Current stage | Stage 5 local release is ready for approval. GitHub publication and production verification are pending. |
+| Security | Tracked key default removed from the current tree. Original Git history still contains the revoked credential. The replacement was passed only to the verification process and the temporary handoff file was cleared. |
+
+## Stage 5 local evidence
+
+- 2026-12-15. Implemented the approved map explorer with a collapsible ranking list, previous/next and swipe selection, local timestamps, and expandable score details. The description uses the stored angular difference and travel estimate. The dashed guide represents distance. The preview uses the 05:00 UTC observation snapshot (62 of 62 accepted). All 62 displayed scores matched the snapshot at 375, 900 and 1440 px in Chromium. Verified a touch swipe, list pagination, final selection and real tiles. The offline suite passed 82 tests with one live test deselected and the two existing warnings using `python -m pytest -q -m "not live"`. The 21-file local package passed Gitleaks. Owner review is next. Publishing remains gated.
+
+- 2026-12-15. Simplified the map workspace and rankings, added locally licensed Barlow Condensed for the wordmark, and removed the pointer spotlight. The local preview at `.tmp/minimal-review` uses the December 12 snapshot (54 accepted of 56 received), marked stale. Chromium loaded real tiles at 375, 1280 and 1440 px. Keyboard selection reached rank 54 on both Live layouts. Research and About fit each width. Run `python -m pytest -q -m "not live"` with the project Chromium installation. All 81 offline tests passed with the two existing dependency warnings. Ruff and the preview Gitleaks scan passed. Next step is owner review before publication.
+
+- The second frontend review adds a selectable distance guide, larger score readout, and Motion 12.23.24 transitions with reduced-motion support. Motion and its MIT license ship inside the static package. The new preview in `.tmp/atlas-final` contains 17 files (534,462 bytes) and passed Gitleaks. All 81 offline tests passed. A separate Chromium check toggled the guide, selected ranks, confirmed Motion loaded, and rendered real map tiles at 1440 and 375 px. The preview opens on Replay for design review. Publication awaits owner approval.
+
+- Owner-requested frontend revision, 2026-12-12. The map and ranked list now share numbered detections, and the map displays receptor wind and a geographic grid. The selected detection shows its original three point contributions. The revised package passed 81 offline tests and a redacted artifact scan. Chromium rendered the packaged Replay with OpenStreetMap tiles at 1440 px and 375 px and also exercised the tile-outage fallback. The updated local preview is in `.tmp/frontend-review`. Publication still requires owner approval.
+
+- Prepared pinned GitHub Actions workflows and a [release runbook](PAGES_RELEASE.md). Release packaging starts with an allowlist. Previously published health and Live snapshots are validated together before processing. Recovery preserves the last good data and records the failed input attempt. Simulated rollback and bootstrap checks ran locally.
+- 81 offline tests passed, including Chromium on the packaged site at a nested path. Ruff and actionlint passed. The two existing Python dependency warnings persist.
+- The local Pages preview contains 15 files totaling 437,746 bytes and passed a redacted Gitleaks scan. The preview serves Replay without a Live file. The clean-history candidate is exported separately from the local development checkout and reviewed against the same package allowlist.
+- Public-destination permissions, GitHub-hosted runs, production URLs, cost and scheduler measurements require a real approved deployment. Those results are pending.
+
+## Stage 4 evidence
+
+- **Ground-station run.** The [results](../evaluation/RESULTS.md) record correlations and exclusions. Both runs returned identical CSV and JSON from the checksummed local manifest, and SciPy reproduced all evaluable correlations independently. November 2024 had zero matching station days, July 2025 had 9 and November 2025 had 7. Three July days reported daily means of exactly zero. A post hoc sensitivity excluded them and is reported separately. Research displays the aggregate results locally. Raw station values and the daily table remain local pending archive-specific redistribution verification.
+
+- **S4-01** implemented the frozen-input backtest in `scripts/backtest.py`. The synthetic episode produced four matched UTC days, with identical daily CSV and report JSON across two runs. Coverage and preprocessing proposals are in `evaluation/PROTOCOL.md`. FIRMS standard-product metadata, ERA5 catalogue coverage and the ITO ground-station identity are established at source level. NASA date/region retrieval and per-window PM2.5 coverage and reuse still need verification. The OpenCity ITO metadata request returned HTTP 403.
+- **S4-02** added recovery bundles with `--run-id` and explicit bootstrap or previous state. Tests covered timeout, malformed input, bootstrap failure, stale-candidate refusal, an upserted run ID, bounded history and byte-for-byte preservation across separate runner directories. Failed deployment was simulated by keeping the prior directory canonical. Real publication remains Stage 5.
+- **S4-03** added evaluation coverage and the aggregate study results to Research. System Health associates the previous successful snapshot with the latest reported attempt, source states, row counts and run duration.
+- **Verification:** 76 offline tests passed, including Chromium, with one live test deselected. The deterministic backtest output comparison, Ruff, JavaScript syntax and whitespace checks passed. The two previously recorded dependency warnings remain.
+
+## Stage 3 evidence
+
+- **S3-01** built a static Leaflet workspace with Live, Replay, Research and About using relative URLs. Live distinguishes active, quiet, stale, unsupported and unavailable snapshots. Selections work from the candidate list and the map with the keyboard. System Health reports snapshot and provider times. Run history remains Stage 4 scope.
+- **S3-02** shipped a versioned Replay manifest and a validated six-detection synthetic case with bundled ERA5 wind and Copernicus credit. No historical FIRMS dataset was added. The Replay test verifies the recorded checksum and reproduces candidate values and weather from repository inputs.
+- **S3-03** Chromium browser tests passed on a nested project path with FastAPI stopped. Coverage includes phone and desktop layout, keyboard marker and list selection, reduced motion, tile failure, contribution labels and no browser requests to provider APIs. Manually inspected the Replay at 1440 px and 375 px with real OpenStreetMap tiles and visible attribution. The full offline suite returned 66 passed, one live test deselected and the two existing dependency warnings.
+
+## Stage 2 evidence
+
+- **S2-01** extracted the complete batch ranking. Golden nonempty scores, raw concentrations and candidate order matched. The legacy API still returns 15 list entries and all GeoJSON features. Empty input now returns an empty ranking. All-zero and equal-span plume credit remains as recorded in the golden fixtures.
+- **S2-02** implemented the v1 snapshot builder and validator with versioned provenance, UTC freshness, exact points and atomic file replacement. The CLI fixture built and validated a two-detection snapshot. Tests cover quiet output, deterministic fixture bytes, invalid input preserving the last valid bytes, and blocking fixture output under the site tree. Live build support was exercised offline with provider fixtures in this stage.
+- **S2-03** verified synthetic and ERA5 Replay against the local API. Both produced six rank-matched entries with explicit labels for synthetic detections and wind provenance. A separate CLI run built the six-detection ERA5 Replay snapshot.
+- **Verification:** 58 offline tests passed, with the live test deselected and the two previously recorded dependency warnings. Ruff passed. CI publication and static frontend work are later stages.
+
+## Stage 1 live provider verification
+
+- **Combined live check passed.** `python -B -m pytest -q -s -m live tests/test_live_opt_in.py` ran one test and passed in 3.22 s. FIRMS accepted 25 of 25 returned NOAA-20 NRT observations under the configured rolling 48-hour window. Open-Meteo returned the exact requested receptor hour, 2026-12-12 06:00 UTC, with wind in m/s.
+- The first Open-Meteo attempt exposed a transport bug because Python's HTTPSConnection has no context-manager interface. The shared transport now closes the connection through contextlib.closing. Verification after the fix returned 48 offline tests passed and Ruff passed.
+
+## Stage 1 evidence
+
+- **S1-01** captured nine golden cases from baseline before editing application code. Commit `623d921` records scores, raw concentrations, stable order, top-15 and all-feature behavior, and the legacy empty exception. The current code matches those cases. The FIRMS adapter accepts header-only data. Snapshot-level quiet handling belongs to Stage 2.
+- **S1-02** made local Replay explicit with synthetic or bundled ERA5 wind and narrowed CORS to the documented local frontend origins. Failure-path tests checked a generated sentinel against exception text, traceback and captured logs. A separate scan confirmed the historical literal is absent from current text files. The bundled ERA5 Git blob matches the baseline.
+- **S1-03** added separate FIRMS NRT and archive adapters, exact UTC filtering, row and error counts, and receptor-hour Open-Meteo wind in m/s. NRT uses the inclusive dated Area API request so retries cannot shift the calendar window. Both adapters use standard-library HTTPS with bounded retries and no redirects.
+- **Verification in clean Python 3.13.1 environment.** `python -m pytest -q -ra -m "not live"` returned 47 passed, 1 deselected. `python -m ruff check backend tests`, `python -m pip check`, `git diff --check` and the Replay inline JavaScript syntax check passed. The test run emitted a Starlette httpx deprecation warning and a NumPy binary-size warning during ERA5 testing. The ERA5 test returned the expected result and a separate direct interpolation with runtime warnings promoted to errors also passed. The live test skipped with opt-in disabled.
+
+## Stage 0 baseline observations
+
+- Injected bundled FIRE_EVENTS and WIND_FIELD into the original router with its default target, bypassing network acquisition. Ranked output was F3 0.845, F2 0.841, F1 0.840, F4 0.794, F5 0.148, F6 0.092. These are software regression observations on synthetic inputs.
+- Empty list raised ValueError at min(). One fire with FRP set to zero returned concentration_relative = 1.0. The source applies the same zero-span rule to equal positive concentrations.
+- Bundled ERA5 interpolated at the default target and hour 81 returned 1.65 m/s towards 138.4°. The NetCDF Git blob is 690e19cb0d02ccd64bbb70595a1b1a8f45a5c7f2. Synthetic WIND_FIELD is separately fixed at 3.2 m/s towards 135°.
+- A literal credential default exists in tracked config. Its validity was not tested. Historical FIRMS requests, exception fallback, split ranking, unit ambiguity and localhost coupling are documented with owning files in Architecture §1.
+
+## Owner decisions and blockers
+
+1. Approve the release destination and confirm rights to republish the team code and selected assets, including Open-Meteo noncommercial eligibility. Publication remains paused.
+2. Review the Stage 4 empirical results and missing November 2024 PM2.5 window. The public package contains aggregate results and keeps raw ITO station inputs local.
+3. The coefficient-unit discrepancy remains unresolved. Any adjustment needs separate evidence, paired fixtures and approval.
+
+**Next actionable task after publication approval:** push the clean release history to the approved destination, configure Pages and its protected environments, then verify the first manual and scheduled runs.

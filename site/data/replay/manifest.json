@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "case": "Delhi, 4 November 2024",
+  "file": "delhi-2024-era5-v1.json",
+  "sha256": "a879f176b4c53e9ef55663a7776a343295fff68a7992c233e19a1e31fbe5ed9e",
+  "snapshot_id": "b2427ff2ad03c437d9a2e315be88e9e36bf5ea8a696a5c710e47cbbb86983104",
+  "target_at": "2024-11-04T09:00:00Z",
+  "detections": "Bundled synthetic detections from Team Codevaders",
+  "wind": "10 m wind interpolated from the bundled ERA5 subset",
+  "wind_reference": "https://doi.org/10.24381/cds.adbb2d47",
+  "reproduce": "python -m scripts.build_snapshot --mode replay --wind-source era5 --output .tmp/stage3/replay.json"
+}
