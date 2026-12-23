@@ -51,9 +51,9 @@ This replaces the 50/30/20 weights. Distance, direction and timing are all handl
 
 ### Outputs
 
-- **Model agreement**, such as "3 of 3 models". A detection counts when paths from at least two models pass it. An area counts for a model when it holds at least 5% of that model's influence. Agreement is not a probability.
+- **Model agreement**, such as "3 of 3 models". A detection counts when paths from at least two models pass it. An area counts for a model when at least one of that model's paths passes a fire there **and** the area holds at least 5% of that model's influence. The first condition was added in Stage B: without it, a model that passed no fire could still count through near-zero remainders. Agreement is not a probability.
 - **Relative influence**, used for ordering only.
-- **Fire areas as the main result.** Group detections by real district boundaries from a licensed source. The mockup groups by nearest town, which can put a Rajasthan fire under Sirsa in Haryana. Rank areas, then allow drill-down to detections. The error at 250 km is about 40–75 km, so naming a single field would be false precision.
+- **Fire areas as the main result.** Group detections by real district boundaries ([sources and licences](../backend/app/data/DISTRICTS.md)). The mockup still groups by nearest town, which can put a Rajasthan fire under Sirsa in Haryana; Stage D replaces it. Rank areas, then allow drill-down to detections. The error at 250 km is about 40–75 km, so naming a single field would be false precision.
 - **States:** paths agree, paths disagree, no fires near a path, inputs unavailable. "No fires near a path" is a valid result and must be shown plainly.
 
 ### Accuracy checks so far
@@ -77,14 +77,25 @@ The path calculation is correct. **The wind input is the main uncertainty.** To 
 
 A wider spread always covers more, at the cost of a less specific answer. These 12 days also chose the setting, so repeat the check on other dates.
 
-**Example, 13 November 2024.** All three models put the air over Punjab 24 hours earlier, 225 to 330 km away. They disagree on the order of areas. Mansa ranked first with ERA5 alone. With three models, Bathinda and Mansa are supported by all three. Kaithal looked supported by all three until ICON's missing mixing height was filled with ERA5's, which left it at two. The interface must lead with what the models agree on.
+**Example, 13 November 2024.** All three models put the air over Punjab 24 hours earlier, 225 to 330 km away. They disagree on the order of areas. The Stage B code, with real districts, gives:
+
+| District | Models | Share of modelled influence | Fragile |
+|---|---|---|---|
+| Muktsar | 3 of 3 | 11% | no |
+| Sangrur | 3 of 3 | 10% | no |
+| Mansa | 3 of 3 | 7% | no |
+| Hanumangarh (Rajasthan) | 2 of 3 | 28% | no |
+| Bathinda | 2 of 3 | 6% | yes |
+| Faridkot | 2 of 3 | 6% | yes |
+
+With the live model set (GFS, ICON, ECMWF) on the same date, Sangrur, Muktsar and Mansa again have all three models and Hanumangarh again has the largest share (22%). The prototype's order, led by Bathinda, came from grouping by nearest town. The interface must lead with what the models agree on, and show share beside it because the two orders differ.
 
 **Against v1.** With the draft 1 ensemble, at least 8 of v1's top 20 fires were near no path on 11 of 13 days in November 2024. Repeat this with draft 2, where the wider spread will lower the count.
 
 ### Known limits
 
 - No vertical motion, chemistry, deposition or terrain effects.
-- A single high-FRP detection can lift an area. With ERA5 alone, Hisar ranked second on 13 November from two detections. Add a leave-one-out check and mark such areas.
+- A single high-FRP detection can lift an area. With ERA5 alone, Hisar ranked second on 13 November from two detections. Stage B removes each detection in turn and marks an area fragile when one removal changes its standing.
 - Clouds and gaps between satellite passes hide fires.
 - The 1° grid is coarse. Test 0.5° before freezing.
 

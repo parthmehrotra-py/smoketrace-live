@@ -8,6 +8,20 @@
 | Current stage | Stage 5 local release is ready for approval. GitHub publication and production verification are pending. |
 | Security | Tracked key default removed from the current tree. Original Git history still contains the revoked credential. The replacement was passed only to the verification process and the temporary handoff file was cleared. |
 
+## V2 model, Stage B evidence · 2026-12-24
+
+Scope: [SPEC_V2.md](SPEC_V2.md) Stage B. Status: complete and awaiting owner review. No snapshot or page uses it yet. v1 modules and fixtures are unchanged.
+
+- **Added** `trajectory.py` (54 back-trajectories), `influence.py` (scores, agreement, areas) and `districts.py` with `districts.json` (125 districts; India ODbL 1.0, Pakistan public domain).
+- **Rule change from the approved spec.** A model now counts for an area only if one of its paths passes a fire there. The 13 November result did not change.
+- **Independent reproduction.** A reviewer rebuilt the method without the project's model code. For 13 November 2024, all 54 paths and 763 detections matched (influence within 4e-12 relative), with the same passing models, agreement and fragile flags.
+- **Review findings, all fixed.** The fragile check tested only the strongest detection. Boundary rounding moved 13 of 8,863 November 2024 detections to another district; at 5 decimals it moves none. Several tests could not fail; 12 deliberate breakages are now all caught.
+- **Real case.** 13 November 2024 09:00 UTC with ERA5, GFS and ICON: 190 of 763 detections supported by at least two models. Muktsar, Sangrur and Mansa have all three models. With GFS, ICON and ECMWF: 169 of 763, and the same three districts have all three. This is one date and not validation.
+- **Tests.** `python -B -m pytest -q -p no:cacheprovider --ignore=tests/browser` returned 276 passed and 1 skipped. `tests/browser` returned 10 passed. Ruff passed.
+- **Repository.** Work continues at the private `parthmehrotra-py/smoketrace-live`, started from a clean tree without the earlier history. Commit and push after each stage.
+
+**Next task after owner review:** Stage C, snapshot v2.
+
 ## V2 model, Stage A evidence · 2026-12-24
 
 Scope: [SPEC_V2.md](SPEC_V2.md) Stage A, approved by the owner on 2026-12-24. Status: complete locally and awaiting owner review. No v1 score, snapshot or page uses this code yet.
