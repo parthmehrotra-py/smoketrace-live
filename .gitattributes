@@ -3,3 +3,6 @@ site/data/replay/*.json text eol=lf
 evaluation/episodes.json text eol=lf
 evaluation/fixtures/*.csv text eol=lf
 backend/app/data/districts.json text eol=lf
+site/data/v2/*.json text eol=lf
+# The regression fixture README records this checksum.
+tests/fixtures/snapshot_v2/*.csv text eol=lf

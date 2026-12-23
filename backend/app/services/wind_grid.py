@@ -26,6 +26,9 @@ _MAX_OFFSET_DEG = 0.25
 _MIN_MODELS = 2
 _GRID_SECONDS = 60
 _ENSEMBLE_SECONDS = 180
+BLOCK_DAYS = 14
+# A real 12-day ERA5 block took 45 s, so a block gets longer than a single window.
+_BLOCK_SECONDS = 180
 
 
 @dataclass(frozen=True)
@@ -83,6 +86,10 @@ def _variables(model):
 
 def _request_path(model, target_at):
     hours = _window(target_at)
+    return _dated_path(model, hours[0].date(), hours[-1].date())
+
+
+def _dated_path(model, first_day, last_day):
     query = urlencode({
         "latitude": ",".join(str(lat) for lat, _ in GRID_NODES),
         "longitude": ",".join(str(lon) for _, lon in GRID_NODES),
@@ -90,8 +97,8 @@ def _request_path(model, target_at):
         "models": model.api_name,
         "wind_speed_unit": "ms",
         "timezone": "GMT",
-        "start_date": hours[0].date().isoformat(),
-        "end_date": hours[-1].date().isoformat(),
+        "start_date": first_day.isoformat(),
+        "end_date": last_day.isoformat(),
     })
     return f"{model.path}?{query}"
 
@@ -195,6 +202,43 @@ def fetch_ensemble(models, target_at, *, deadline=None):
         share = now + (deadline - now) / (len(models) - position)
         try:
             grids[model.key] = fetch_grid(model, target_at, deadline=share)
+        except ProviderError as error:
+            failures[model.key] = error.code
+    if len(grids) < _MIN_MODELS:
+        raise ProviderError(_PROVIDER, "too_few_models")
+    return WindEnsemble(target_at, grids, failures)
+
+
+def fetch_block(model, first_target, last_target, *, deadline=None):
+    """One response body covering the windows of all targets first_target..last_target.
+
+    parse_grid reads any of those targets from it.
+    """
+    require_utc_hour(first_target)
+    require_utc_hour(last_target)
+    first_day, last_day = _window(first_target)[0].date(), last_target.date()
+    if last_target < first_target or (last_day - first_day).days + 1 > BLOCK_DAYS:
+        raise ValueError("A wind block holds at most 14 whole days")
+    if deadline is None:
+        deadline = monotonic() + _BLOCK_SECONDS
+    path = _dated_path(model, first_day, last_day)
+    return get_bytes(_PROVIDER, model.host, path, deadline=deadline, compressed=True)
+
+
+def parse_ensemble(models, target_at, responses):
+    """Like fetch_ensemble, from bodies already fetched.
+
+    responses maps a model key to its body, or to the error code of its failed request.
+    """
+    require_utc_hour(target_at)
+    grids, failures = {}, {}
+    for model in models:
+        response = responses[model.key]
+        if isinstance(response, str):
+            failures[model.key] = response
+            continue
+        try:
+            grids[model.key] = parse_grid(response, model, target_at)
         except ProviderError as error:
             failures[model.key] = error.code
     if len(grids) < _MIN_MODELS:

@@ -6,7 +6,7 @@ import math
 import os
 import re
 from dataclasses import dataclass, field
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from hashlib import sha256
 
 from ..config import LIVE_BBOX, REFERENCE_TIME, require_utc_hour
@@ -16,6 +16,10 @@ _HOST = "firms.modaps.eosdis.nasa.gov"
 _PROVIDER = "firms"
 LIVE_PRODUCT = "VIIRS_NOAA20_NRT"
 _ARCHIVE_PRODUCTS = {"VIIRS_NOAA20_SP", "VIIRS_SNPP_SP", "VIIRS_NOAA21_SP"}
+# The NOAA-20 products a 48 h window may use, standard first.
+WINDOW_PRODUCTS = ("VIIRS_NOAA20_SP", "VIIRS_NOAA20_NRT")
+_CHUNK_DAYS = 5
+_AVAILABILITY_COLUMNS = ["data_id", "min_date", "max_date"]
 _REQUIRED = {"latitude", "longitude", "acq_date", "acq_time", "frp", "satellite", "instrument"}
 
 
@@ -118,18 +122,28 @@ def _parse_csv(body, product, bbox, start, end, *, recent):
     return FireBatch(product, bbox, start, end, fires, counts)
 
 
-def _fetch(product, start, end, *, recent, deadline):
+def require_key():
+    """The FIRMS key from the environment, or a sanitized error before any request."""
     key = os.environ.get("FIRMS_MAP_KEY", "").strip()
     if not key:
         raise ProviderError(_PROVIDER, "missing_key")
     if not re.fullmatch(r"[A-Za-z0-9_-]+", key):
         raise ProviderError(_PROVIDER, "invalid_key_format")
+    return key
+
+
+def _get_area(product, first_day, days, deadline):
+    key = require_key()
+    bbox = ",".join(str(value) for value in LIVE_BBOX)
+    path = f"/api/area/csv/{key}/{product}/{bbox}/{days}/{first_day.isoformat()}"
+    return get_bytes(_PROVIDER, _HOST, path, deadline=deadline)
+
+
+def _fetch(product, start, end, *, recent, deadline):
     # A dated query cannot shift if a retry crosses UTC midnight.
     last_day = end.date() if recent else (end - timedelta(days=1)).date()
     days = (last_day - start.date()).days + 1
-    bbox = ",".join(str(value) for value in LIVE_BBOX)
-    path = f"/api/area/csv/{key}/{product}/{bbox}/{days}/{start.date().isoformat()}"
-    body = get_bytes(_PROVIDER, _HOST, path, deadline=deadline)
+    body = _get_area(product, start.date(), days, deadline)
     return _parse_csv(body, product, LIVE_BBOX, start, end, recent=recent)
 
 
@@ -152,3 +166,96 @@ def fetch_archive(start_date, days, *, product="VIIRS_NOAA20_SP", deadline=None)
         raise ValueError("Archive requires a standard VIIRS product and 1–5 days")
     start = datetime.combine(start_date, time.min, timezone.utc)
     return _fetch(product, start, start + timedelta(days=days), recent=False, deadline=deadline)
+
+
+def _require_window_product(product):
+    if product not in WINDOW_PRODUCTS:
+        raise ValueError("Window requires a NOAA-20 VIIRS product")
+
+
+def fetch_window(target_at, product, *, deadline=None):
+    """Fetch one named product's observations in (target_at - 48 h, target_at]."""
+    require_utc_hour(target_at)
+    _require_window_product(product)
+    return _fetch(product, target_at - timedelta(hours=48), target_at, recent=True, deadline=deadline)
+
+
+def parse_window(body, target_at, product):
+    require_utc_hour(target_at)
+    _require_window_product(product)
+    return _parse_csv(
+        body, product, LIVE_BBOX, target_at - timedelta(hours=48), target_at, recent=True
+    )
+
+
+def fetch_range(start_date, end_date, product, *, deadline=None):
+    """Fetch whole UTC days start_date..end_date in requests of at most five days."""
+    _require_window_product(product)
+    if end_date < start_date:
+        raise ValueError("Range ends before it starts")
+    start = datetime.combine(start_date, time.min, timezone.utc)
+    end = datetime.combine(end_date, time.min, timezone.utc) + timedelta(days=1)
+    counts, merged = FireCounts(), {}
+    first = start_date
+    while first <= end_date:
+        days = min(_CHUNK_DAYS, (end_date - first).days + 1)
+        body = _get_area(product, first, days, deadline)
+        batch = _parse_csv(body, product, LIVE_BBOX, start, end, recent=False)
+        counts.received += batch.counts.received
+        counts.duplicate += batch.counts.duplicate
+        counts.excluded += batch.counts.excluded
+        for fire in batch.fires:
+            previous = merged.get(fire["id"])
+            if previous is None:
+                merged[fire["id"]] = fire
+                counts.accepted += 1
+            elif previous == fire:
+                counts.duplicate += 1
+            else:
+                counts.reject("conflicting_duplicate")
+        first += timedelta(days=days)
+    if counts.invalid:
+        raise ProviderError(_PROVIDER, "invalid_records", counts=counts)
+    return FireBatch(product, LIVE_BBOX, start, end, list(merged.values()), counts)
+
+
+def _parse_availability(body, product):
+    try:
+        rows = list(csv.reader(io.StringIO(body.decode("utf-8-sig")), strict=True))
+        if not rows or rows[0] != _AVAILABILITY_COLUMNS or any(len(row) != 3 for row in rows):
+            raise ValueError
+        matching = [row for row in rows[1:] if row[0] == product]
+        if len(matching) != 1:
+            raise ValueError
+        dates = matching[0][1:]
+        if not all(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text) for text in dates):
+            raise ValueError
+        first, last = (date.fromisoformat(text) for text in dates)
+        if first > last:
+            raise ValueError
+        return first, last
+    except (csv.Error, ValueError):
+        pass
+    raise ProviderError(_PROVIDER, "invalid_availability")
+
+
+def data_availability(product, *, deadline=None):
+    """(first date, last date) FIRMS reports for a product."""
+    _require_window_product(product)
+    key = require_key()
+    path = f"/api/data_availability/csv/{key}/{product}"
+    return _parse_availability(get_bytes(_PROVIDER, _HOST, path, deadline=deadline), product)
+
+
+def choose_product(target_at, availability):
+    """The first product whose dates cover every UTC date of the window.
+
+    availability maps a product name to (first date, last date).
+    """
+    require_utc_hour(target_at)
+    start = (target_at - timedelta(hours=48)).date()
+    for product in WINDOW_PRODUCTS:
+        first, last = availability(product)
+        if first <= start and target_at.date() <= last:
+            return product
+    raise ProviderError(_PROVIDER, "window_not_available")
