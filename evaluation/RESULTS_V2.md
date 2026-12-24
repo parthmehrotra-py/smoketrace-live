@@ -1,6 +1,6 @@
 # V2 check against measured PM2.5: results
 
-Run on 24 December 2026 under [rules fixed in advance](PROTOCOL_V2.md) (commit 97afd5e). Machine-readable summary: [report_v2.json](report_v2.json).
+Run on 24 December 2026 under [rules fixed in advance](PROTOCOL_V2.md) (commit 2e5d6dd). Machine-readable summary: [report_v2.json](report_v2.json).
 
 **On days when the model says Delhi's air passed more fire, measured PM2.5 was usually higher, in both seasons. The model was not shown to do better than total fire radiative power (FRP), or to add information beyond weather and the day before in both seasons.** This is an association. It does not show that smoke caused a reading.
 

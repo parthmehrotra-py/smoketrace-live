@@ -12,7 +12,7 @@
 
 Scope: [SPEC_V2.md](SPEC_V2.md) Stage E, PM2.5 check. Status: complete and awaiting owner review.
 
-- **Rules first.** [PROTOCOL_V2.md](../evaluation/PROTOCOL_V2.md) was committed and pushed (97afd5e) before any PM2.5 value was read.
+- **Rules first.** [PROTOCOL_V2.md](../evaluation/PROTOCOL_V2.md) was committed and pushed (2e5d6dd) before any PM2.5 value was read. Commit IDs changed on 25 December 2026, when the history was rewritten to correct the author email and tidy commit messages and project notes. Dates and code did not change.
 - **Result.** [RESULTS_V2.md](../evaluation/RESULTS_V2.md). v2 influence rises and falls with Delhi PM2.5 in both seasons (0.512 and 0.563, lower limits 0.037 and 0.033). Not shown to beat total FRP, or to add information beyond weather and the day before in both seasons.
 - **Review.** An independent rebuild matched on all 99 days. One finding, how archive time stamps are read, changes no outcome and is reported beside the original numbers.
 - **No key needed.** PM2.5 came from the OpenAQ public archive.
