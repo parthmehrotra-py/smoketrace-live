@@ -1,608 +1,543 @@
-"use strict";
+// Shows what the v2 files hold. No science is recomputed here and all file text goes in as text.
+import { createMap } from "./map.js";
 
 const el = (id) => document.getElementById(id);
-const links = [...document.querySelectorAll("nav a")];
-const pages = ["live", "replay", "research", "about"];
-const defaultBox = [73.5, 27, 79, 33];
-const defaultTarget = { lat: 28.6139, lon: 77.209 };
-const timeLabel = (value) => value.replace("T", " ").replace(/:00(?:\.\d+)?Z$/, " UTC").replace("Z", " UTC");
-const points = (number) => number.toFixed(1);
-const within = (number, min, max) => Number.isFinite(number) && number >= min && number <= max;
-const timestamp = (value) => typeof value === "string" && value.endsWith("Z") && Number.isFinite(Date.parse(value));
-const locationValid = (value) => within(value?.lat, -90, 90) && within(value?.lon, -180, 180);
-const pageSize = 15;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const MODEL_NAMES = { era5: "ERA5", gfs: "GFS", icon: "ICON", ecmwf: "ECMWF" };
+const STALE_HOURS = 6;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
-let map, overlay, tilesAvailable = true, request, snapshot, selected, route;
-let shown = pageSize;
-const buttons = new Map();
-const markers = new Map();
-let guide, detailsMotion;
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-const phone = window.matchMedia("(max-width: 760px)");
-const localDate = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+const format = (options) => {
+  const f = new Intl.DateTimeFormat("en-GB", options);
+  return (value) => f.format(value);
+};
+const longDay = format({ timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+const shortDay = format({ timeZone: "UTC", day: "numeric", month: "long" });
+const monthName = format({ timeZone: "UTC", month: "long", year: "numeric" });
+const istDay = format({ timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" });
+const istClock = format({ timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const istStamp = format({
+  timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
-const localTime = (value) => localDate.format(new Date(value)) + " IST";
-const clockTime = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit",
+const istWeekday = format({ timeZone: "Asia/Kolkata", weekday: "short" });
+const dayDate = (day) => new Date(`${day}T00:00:00Z`);
+const count = (n) => n.toLocaleString("en-GB");
+const plural = (n, word) => `${count(n)} ${word}${n === 1 ? "" : "s"}`;
+const join = (items) => items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+const names = (models) => join(models.map((m) => MODEL_NAMES[m]));
+const percent = (share) => share > 0 && share * 100 < 1 ? "<1%" : `${Math.round(share * 100)}%`;
+const areaName = (area) => area.country === "PAK" ? `${area.district} (Pakistan)` : area.district;
+const node = (tag, text, className) => {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+};
+
+const map = createMap(el("map"), el("air"), el("wind"), el("labels"), el("map-note"));
+let sequence = 0, indexRequest, index, snapshot = null, hours = 24, timer = 0, shownDay = "";
+
+// Shape checks for the fields this page reads.
+const isNumber = Number.isFinite;
+const isText = (v) => typeof v === "string" && v !== "";
+const isCount = (v) => Number.isInteger(v) && v >= 0;
+const isTime = (v) => isText(v) && isNumber(Date.parse(v));
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const all = (list, test) => Array.isArray(list) && list.every(test);
+const isModels = (list) => all(list, (m) => Object.hasOwn(MODEL_NAMES, m));
+const isGroup = (g) => isObject(g) && isNumber(g.share) && isCount(g.detection_count)
+  && isCount(g.supported_count) && isModels(g.models_agreeing) && typeof g.sensitive === "boolean";
+
+function validIndex(data) {
+  return data?.schema_version === 2 && (data.default_date === null || DAY.test(data.default_date))
+    && all(data.days, (d) => isObject(d) && DAY.test(d.date) && isNumber(dayDate(d.date).getTime())
+      && (d.status === "failed" ? isText(d.error)
+        : isText(d.sha256) && isCount(d.supported) && d.file === `${d.date}.json`));
+}
+
+// Files built before the heat source screen have none of its three fields.
+function validHeat(d) {
+  const { heat_sources: list, heat_source_check: check } = d;
+  if (list === undefined && check === undefined && d.summary?.heat_sources === undefined) return true;
+  return all(list, (s) => isObject(s) && isNumber(s.lat) && isNumber(s.lon) && isNumber(s.frp_mw) && isTime(s.acquired_at))
+    && d.summary?.heat_sources === list.length
+    && (check === null || (isObject(check) && isNumber(check.radius_km) && isCount(check.min_dates)
+      && isNumber(check.min_span_days)));
+}
+
+function validSnapshot(d) {
+  if (d?.schema_version !== 2 || !isText(d.model_version) || d.dataset_kind !== "observations" || !validHeat(d)
+      || !isTime(d.target_at) || !isTime(d.generated_at) || !["agree", "disagree", "none_near"].includes(d.status)) {
+    return false;
+  }
+  const field = d.wind_field;
+  const cells = field?.lats?.length * field?.lons?.length;
+  const frames = (list) => all(list, (f) => all(f, isNumber) && f.length === cells) && list.length === field.times.length;
+  return isCount(d.summary?.detections) && isCount(d.summary.supported)
+    && isModels(d.wind_models) && isObject(d.wind_failures)
+    && Object.keys(d.wind_failures).every((m) => Object.hasOwn(MODEL_NAMES, m))
+    && isModels(d.mixing_height_filled) && isText(d.fire_product) && isNumber(d.settings?.area_model_share)
+    && all(d.areas, (a) => isGroup(a) && isText(a.district) && isText(a.country))
+    && (d.unlocated === null || isGroup(d.unlocated))
+    && all(d.fires, (f) => isObject(f) && isNumber(f.lat) && isNumber(f.lon) && isNumber(f.frp_mw) && f.frp_mw >= 0
+      && isTime(f.acquired_at) && isModels(f.models_passing) && typeof f.supported === "boolean"
+      && (f.models_passing.length ? isNumber(f.closest_km) && isNumber(f.closest_lag_h) : true))
+    && all(d.paths, (p) => isObject(p) && typeof p.central === "boolean"
+      && all(p.points, (q) => Array.isArray(q) && q.length === 2 && q.every(isNumber)))
+    && all(field?.times, isTime) && field.times.length > 1
+    && all(field.lats, isNumber) && all(field.lons, isNumber) && field.lats.length > 1 && field.lons.length > 1
+    && frames(field.u) && frames(field.v);
+}
+
+async function read(path) {
+  const response = await fetch(path, { cache: "no-cache" });
+  if (!response.ok) throw Object.assign(new Error("unavailable"), { missing: response.status === 404 });
+  return response.arrayBuffer();
+}
+
+const parse = (bytes) => JSON.parse(new TextDecoder().decode(bytes));
+
+function loadIndex() {
+  indexRequest ??= read("./data/v2/index.json").then((bytes) => {
+    const data = parse(bytes);
+    if (!validIndex(data)) throw new Error("invalid index");
+    data.days.sort((a, b) => a.date.localeCompare(b.date));
+    index = data;
+    return data;
+  }).catch((error) => {
+    indexRequest = undefined;
+    throw error;
+  });
+  return indexRequest;
+}
+
+async function loadDay(entry) {
+  const bytes = await read(`./data/v2/${entry.date}.json`);
+  if (crypto.subtle) {
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    if (Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("") !== entry.sha256) {
+      throw new Error("checksum");
+    }
+  }
+  const data = parse(bytes);
+  if (!validSnapshot(data) || data.mode !== "archive" || data.target_at.slice(0, 10) !== entry.date) {
+    throw new Error("invalid day");
+  }
+  return data;
+}
+
+// Time control
+function setTime(value) {
+  hours = value;
+  el("slider").value = -value;
+  if (snapshot) {
+    const at = new Date(Date.parse(snapshot.target_at) - value * 36e5);
+    el("clock").textContent = `${istWeekday(at)} ${istStamp(at)} IST`;
+    el("ago").textContent = value ? `${value} h before arrival` : "Arrival in Delhi";
+    el("slider").setAttribute("aria-valuetext", `${el("clock").textContent}, ${el("ago").textContent}`);
+  }
+  map.setTime(value);
+}
+
+function stop() {
+  clearInterval(timer);
+  timer = 0;
+  el("play").textContent = "Play";
+}
+
+el("slider").addEventListener("input", (event) => { stop(); setTime(-event.target.value); });
+el("play").addEventListener("click", () => {
+  if (timer) return stop();
+  if (hours >= 48) setTime(0);
+  el("play").textContent = "Pause";
+  timer = setInterval(() => hours >= 48 ? stop() : setTime(hours + 1), reduced.matches ? 600 : 192);
 });
-const rankLabel = (index) => String(index + 1).padStart(2, "0");
-let regional = true;
 
-function drawGuide() {
-  guide?.remove();
-  guide = null;
-  if (!map || !selected || !snapshot || !el("distance-guide").checked) return;
-  const target = snapshot.target;
-  const from = [selected.lat, selected.lon];
-  const to = [target.lat, target.lon];
-  guide = L.polyline([from, to], {
-    color: "#fff3df", opacity: .88, weight: 2, dashArray: "6 6", interactive: false,
-  }).addTo(map);
-  if (map.latLngToContainerPoint(from).distanceTo(map.latLngToContainerPoint(to)) > 140) {
-    guide.bindTooltip(`${selected.distance_km} km`, {
-      permanent: true, direction: "center", className: "distance-label",
-    });
-  }
+// Finding and areas
+const key = (row) => JSON.stringify([row.country, row.district]);
+
+// Says why the map can light far more fires than the finding names.
+function spreadNote(data, agreed) {
+  const districts = new Set(data.areas.filter((a) => a.supported_count > 0).map(key)).size;
+  if (districts <= agreed.length) return "";
+  const start = `Supported fires lie in ${plural(districts, "district")}.`;
+  if (!agreed.length) return `${start} None is an area at least two models agree on.`;
+  const share = percent(agreed.reduce((sum, a) => sum + a.share, 0));
+  return agreed.length === 1
+    ? `${start} The 1 listed below is the area at least two models agree on, and holds ${share} of the modelled influence.`
+    : `${start} The ${agreed.length} listed below are the areas at least two models agree on, and hold ${share} of the modelled influence.`;
 }
 
-function validSnapshot(data, mode) {
-  if (data?.schema_version !== 1 || data.mode !== mode || !locationValid(data.target)) return false;
-  if (mode === "live" && data.dataset_kind !== "observations") return false;
-  if (mode === "replay" && data.dataset_kind !== "synthetic") return false;
-  if (!["target_at", "generated_at", "window_start", "window_end"].every((key) => timestamp(data[key]))) return false;
-  if (mode === "live" && !timestamp(data.stale_after)) return false;
-  const bbox = data.bbox;
-  if (!Array.isArray(bbox) || bbox.length !== 4) return false;
-  const [west, south, east, north] = bbox;
-  if (!locationValid({ lat: south, lon: west }) || !locationValid({ lat: north, lon: east })
-      || west >= east || south >= north) return false;
-  if (!within(data.wind?.speed_ms, 0, Number.MAX_VALUE) || !within(data.wind?.towards_deg, 0, 360)) return false;
-  if (!Array.isArray(data.candidates) || data.state !== (data.candidates.length ? "active" : "quiet")) return false;
-  const fire = data.sources?.fires;
-  const weather = data.sources?.wind;
-  if (fire?.counts?.accepted !== data.candidates.length) return false;
-  if (![fire, weather].every((source) => typeof source?.provider === "string" && typeof source.product === "string"
-      && typeof source.credit === "string" && timestamp(source.retrieved_at))) return false;
-  if (mode === "live" && (fire.provider !== "NASA FIRMS" || weather.provider !== "Open-Meteo")) return false;
-  if (mode === "replay" && (fire.provider !== "bundled synthetic" || weather.provider !== "bundled ERA5")) return false;
-  const ids = new Set();
-  for (const row of data.candidates) {
-    if (!locationValid(row) || !timestamp(row.acquired_at) || typeof row.id !== "string" || !row.id
-        || ids.has(row.id) || !within(row.total, 0, 100) || !within(row.angle_deg, 0, 180)
-        || !within(row.distance_km, 0, Number.MAX_VALUE) || !within(row.frp_mw, 0, Number.MAX_VALUE)
-        || !within(row.elapsed_hours, 0, Number.MAX_VALUE)
-        || !(row.travel_hours === null || within(row.travel_hours, 0, Number.MAX_VALUE))
-        || !within(row.points?.plume, 0, 50) || !within(row.points?.alignment, 0, 30)
-        || !within(row.points?.timing, 0, 20) || !within(row.concentration_raw, 0, Number.MAX_VALUE)) return false;
-    ids.add(row.id);
-  }
-  return true;
-}
-
-function mapBounds() {
-  const [west, south, east, north] = snapshot?.bbox ?? defaultBox;
-  return [[south, west], [north, east]];
-}
-
-function frameMap(animate = false) {
-  if (!map || el("workspace").hidden) return;
-  map.stop();
-  map.invalidateSize({ animate: false, pan: false });
-  const close = selected && !regional;
-  const bounds = close ? [[selected.lat, selected.lon], [snapshot.target.lat, snapshot.target.lon]] : mapBounds();
-  const { x, y } = map.getSize();
-  const margin = Math.min(x * .22, 180);
-  const bottom = el("explanation").offsetHeight + 56;
-  const options = {
-    paddingTopLeft: [margin, Math.min(180, y * .32)],
-    paddingBottomRight: [margin, Math.min(bottom, y * .62)],
-    maxZoom: 12, animate: false,
+function finding(data) {
+  const at = new Date(data.target_at);
+  const agreed = data.areas.filter((a) => a.models_agreeing.length >= 2);
+  const named = agreed.slice(0, 3);
+  const title = data.status === "agree" && named.length
+    ? `Air reaching Delhi passed near fires in ${join(named.map(areaName))}`
+    : data.status === "none_near" ? "No detected fires near the paths Delhi's air took"
+      : "The weather models disagree on which fires Delhi's air passed";
+  const missing = Object.keys(data.wind_failures);
+  const { supported, detections } = data.summary;
+  const lede = `${count(supported)} of ${plural(detections, "fire detection")} in the 48 hours before `
+    + `${istClock(at)} IST on ${istDay(at)} ${supported === 1 ? "was" : "were"} supported by at least two weather models. `
+    + `Models used: ${names(data.wind_models)}.${missing.length ? ` Missing: ${names(missing)}.` : ""}`;
+  const fragile = data.status === "agree" ? named.filter((a) => a.sensitive).map(areaName) : [];
+  return {
+    title, lede, spread: spreadNote(data, agreed),
+    fragile: fragile.length
+      ? `${join(fragile)} ${fragile.length === 1 ? "depends" : "each depend"} on a single detection for ${fragile.length === 1 ? "its" : "their"} place in the list.`
+      : "",
   };
-  if (animate && !reduceMotion.matches) {
-    map.flyToBounds(bounds, { ...options, animate: true, duration: .55 });
-  } else {
-    map.fitBounds(bounds, options);
+}
+
+function detail(area, members) {
+  const panel = node("div", undefined, "panel");
+  const supported = members.filter((m) => m.fire.supported);
+  panel.append(node("p", `${plural(area.detection_count, "detection")} here in the 48 hours, `
+    + `${count(area.supported_count)} supported by at least two weather models.`));
+  const list = node("ul");
+  list.tabIndex = 0;
+  list.setAttribute("aria-label", `Supported detections in ${areaName(area)}`);
+  for (const { fire } of supported) {
+    list.append(node("li", `${istStamp(new Date(fire.acquired_at))} IST, ${fire.frp_mw} MW, `
+      + `closest approach ${fire.closest_km} km, ${names(fire.models_passing)}`));
   }
+  panel.append(list);
+  return panel;
 }
 
-function resetMap() {
-  regional = true;
-  frameMap();
+let open = null;
+
+function select(button, area) {
+  stop();
+  const same = open === button;
+  open?.setAttribute("aria-expanded", "false");
+  open?.removeAttribute("aria-controls");
+  open?.parentElement.querySelector(".panel")?.remove();
+  open = null;
+  map.select(new Set());
+  if (same) return;
+  const members = snapshot.fires.map((fire, id) => ({ fire, id }))
+    .filter(({ fire }) => fire.district === area.district && fire.country === area.country);
+  const panel = detail(area, members);
+  panel.id = "area-panel";
+  button.after(panel);
+  button.setAttribute("aria-expanded", "true");
+  button.setAttribute("aria-controls", panel.id);
+  open = button;
+  map.select(new Set(members.map((m) => m.id)));
+  const strongest = members.filter((m) => m.fire.supported)
+    .reduce((best, m) => !best || m.fire.frp_mw > best.fire.frp_mw ? m : best, null);
+  if (strongest) setTime(Math.min(48, Math.max(0, Math.round(strongest.fire.closest_lag_h))));
 }
 
-function initMap() {
-  if (map) return;
-  if (!window.L) {
-    el("map").textContent = "Map unavailable. Use the ranked detection list.";
-    el("reset-map").disabled = true;
-    return;
+function row(area, models, showSupported) {
+  const item = node("li");
+  const button = node("button");
+  button.type = "button";
+  button.setAttribute("aria-expanded", "false");
+  button.append(node("b", areaName(area)), node("span", `${area.models_agreeing.length} of ${models} models`));
+  if (showSupported) button.append(node("span", `${count(area.supported_count)} supported`));
+  button.append(node("span", percent(area.share), "share"));
+  if (area.sensitive) button.append(node("small", "Depends on one detection"));
+  button.addEventListener("click", () => select(button, area));
+  item.append(button);
+  return item;
+}
+
+function results(data) {
+  open = null;
+  const models = data.wind_models.length;
+  const passed = new Set(data.fires.filter((f) => f.models_passing.length).map(key));
+  const agreed = data.areas.filter((a) => a.models_agreeing.length >= 2);
+  const others = data.areas.filter((a) => a.models_agreeing.length < 2 && passed.has(key(a)));
+  const rest = data.areas.filter((a) => !agreed.includes(a) && !others.includes(a));
+  el("agreed").hidden = data.status !== "agree";
+  const least = `${Math.round(data.settings.area_model_share * 100)}%`;
+  el("list-rule").textContent = `Areas with at least two agreeing models. An area needs at least ${least} of a model's `
+    + "influence to count for that model, so a district with supported fires can be missing here. "
+    + "The percentage is the area's share of modelled influence.";
+  el("count-rule").textContent = `A model counts for an area when its paths pass a fire there and the area holds at `
+    + `least ${least} of that model's influence.`;
+  el("areas").replaceChildren(...agreed.map((a) => row(a, models)));
+  el("more-areas").replaceChildren(...others.map((a) => row(a, models, true)));
+  el("others").hidden = !others.length;
+  el("others").open = false;
+  const unpassed = rest.reduce((sum, a) => sum + a.detection_count, 0);
+  el("unpassed").textContent = rest.length
+    ? `No path passed the ${plural(unpassed, "detection")} in ${plural(rest.length, "other district")}.` : "";
+
+  const facts = [
+    `Fire product: ${data.fire_product}.`,
+    `File built ${istStamp(new Date(data.generated_at))} IST.`,
+    ...data.mixing_height_filled.map((m) =>
+      `${MODEL_NAMES[m]} has no mixing height. It was filled from the other models at the same place and hour.`),
+  ];
+  if (data.unlocated) {
+    const outside = data.fires.filter((f) => f.district === null);
+    facts.push(`${plural(data.unlocated.detection_count, "detection")} fell outside the mapped districts, `
+      + `${count(data.unlocated.supported_count)} of them supported.`,
+    ...outside.filter((f) => f.supported).map((f) => `Outside districts: ${istStamp(new Date(f.acquired_at))} IST, `
+      + `${f.frp_mw} MW, closest approach ${f.closest_km} km, ${names(f.models_passing)}.`));
   }
-  map = L.map("map", {
-    scrollWheelZoom: false, zoomSnap: .25, zoomControl: false, fadeAnimation: false, maxZoom: 17,
-    attributionControl: false,
-  });
-  L.control.attribution({ prefix: false, position: "bottomleft" }).addTo(map);
-  L.control.zoom({ position: "bottomleft" }).addTo(map);
-  new ResizeObserver(() => frameMap()).observe(el("map"));
-  const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-    maxZoom: 17,
-  });
-  tiles.on("tileerror", () => {
-    tilesAvailable = false;
-    el("tile-status").textContent = "Some basemap tiles could not load.";
-  });
-  tiles.on("loading", () => {
-    tilesAvailable = true;
-    el("tile-status").textContent = "";
-  });
-  tiles.addTo(map);
-  L.control.scale({ imperial: false, position: "bottomright" }).addTo(map);
-  overlay = L.layerGroup().addTo(map);
-  map.on("zoomend", drawGuide);
+  const failure = index?.days.find((d) => d.date === shownDay)?.last_failure;
+  if (failure) facts.push("A later rebuild of this day failed. This is the last successful build.");
+  el("facts").replaceChildren(...facts.map((text) => node("li", text)));
 }
 
-function drawMap() {
-  initMap();
-  if (!overlay) return;
-  overlay.clearLayers();
-  markers.clear();
-  L.rectangle(mapBounds(), { color: "#a5c3ff", weight: 1, fillOpacity: 0, dashArray: "5 5", interactive: false })
-    .addTo(overlay);
-  const target = snapshot?.target ?? defaultTarget;
-  L.circleMarker([target.lat, target.lon], { radius: 6, color: "#d9e6ff", weight: 2,
-    fillColor: "#5b8def", fillOpacity: 1 })
-    .bindTooltip("Delhi", { permanent: true, direction: "right", className: "map-label" }).addTo(overlay);
-  snapshot?.candidates.forEach((row, index) => {
-    const marker = L.marker([row.lat, row.lon], {
-      icon: L.divIcon({ className: "detection-marker", iconSize: [24, 24] }),
-      autoPanOnFocus: false,
-    }).addTo(overlay);
-    const element = marker.getElement();
-    element.setAttribute("aria-label", `Select detection ${index + 1}`);
-    const activate = () => select(row, true);
-    const preview = () => {
-      if (row === selected) return;
-      buttons.get(row.id)?.classList.add("preview");
-      marker.bindTooltip(`Fire ${rankLabel(index)} · ${row.distance_km} km · ${points(row.total)}/100`, {
-        direction: "top", offset: [0, -8], className: "fire-label",
-      }).openTooltip();
-    };
-    const clear = () => {
-      buttons.get(row.id)?.classList.remove("preview");
-      if (row !== selected) marker.unbindTooltip();
-    };
-    marker.on("mouseover", preview).on("mouseout", clear);
-    element.addEventListener("focus", preview);
-    element.addEventListener("blur", clear);
-    marker.on("click", activate);
-    element.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        activate();
-      }
-    });
-    markers.set(row.id, marker);
-  });
-  el("tile-status").textContent = tilesAvailable ? "" : "Some basemap tiles could not load.";
-  resetMap();
+function heat(data) {
+  const sources = data?.heat_sources ?? [];
+  const one = sources.length === 1;
+  el("heat").hidden = el("key-heat").hidden = !sources.length;
+  el("heat-line").textContent = `${plural(sources.length, "detection")} left out as `
+    + `${one ? "a repeated heat source" : "repeated heat sources"}, such as kilns or factories.`;
+  el("heat-list").replaceChildren(...sources.map((s) => node("li", `${s.district
+    ? areaName(s) : "Outside mapped districts"}, ${istStamp(new Date(s.acquired_at))} IST, ${s.frp_mw} MW`)));
 }
 
-function listReveal(button) {
-  const list = el("ranked");
-  const top = button.getBoundingClientRect().top - list.getBoundingClientRect().top;
-  if (top < 0 || top + button.offsetHeight > list.clientHeight) {
-    list.scrollTop += top - (list.clientHeight - button.offsetHeight) / 2;
-  }
-}
-
-function setList(open, focus = true) {
-  el("candidates").hidden = !open;
-  el("toggle-list").setAttribute("aria-expanded", String(open));
-  if (open && selected) listReveal(buttons.get(selected.id));
-  document.querySelector(".canvas").inert = open && phone.matches;
-  if (!open) {
-    for (const marker of markers.values()) marker.getElement().classList.remove("preview");
-  }
-  if (focus) el(open ? "candidates" : "toggle-list").focus({ preventScroll: true });
-}
-
-function drawList() {
-  const list = el("ranked");
-  list.replaceChildren();
-  buttons.clear();
-  const rows = snapshot?.candidates ?? [];
-  el("more").hidden = rows.length <= shown;
-  el("toggle-list").hidden = !rows.length;
-  el("count").textContent = rows.length === 1 ? "1 detection" : `All ${rows.length} detections`;
-  rows.slice(0, shown).forEach((row, index) => {
-    const item = document.createElement("li");
-    const button = document.createElement("button");
-    const name = document.createElement("span");
-    const distance = document.createElement("small");
-    const score = document.createElement("strong");
-    const bar = document.createElement("span");
-    bar.className = "factor-track";
-    bar.style.setProperty("--fill", row.total + "%");
-    button.type = "button";
-    button.className = "candidate";
-    button.setAttribute("aria-pressed", String(selected?.id === row.id));
-    button.setAttribute("aria-label", `Fire ${index + 1}, ${row.distance_km} km from Delhi, ${points(row.total)} points`);
-    name.textContent = "Fire " + rankLabel(index);
-    distance.textContent = `${row.distance_km} km from Delhi`;
-    score.textContent = points(row.total);
-    button.append(name, score, distance, bar);
-    const highlight = (active) => markers.get(row.id)?.getElement().classList.toggle("preview", active);
-    button.addEventListener("mouseenter", () => highlight(true));
-    button.addEventListener("mouseleave", () => highlight(false));
-    button.addEventListener("focus", () => highlight(true));
-    button.addEventListener("blur", () => highlight(false));
-    button.addEventListener("click", () => {
-      highlight(false);
-      if (phone.matches) setList(false);
-      select(row, true);
-    });
-    buttons.set(row.id, button);
-    item.append(button);
-    list.append(item);
-  });
-}
-
-function select(row, animate) {
-  buttons.get(selected?.id)?.setAttribute("aria-pressed", "false");
-  const old = markers.get(selected?.id);
-  old?.unbindTooltip();
-  old?.getElement().classList.remove("selected");
-  selected = row;
-  el("distance-guide").disabled = !row || !map;
-  el("explanation").hidden = !row;
-  if (!row) {
-    drawGuide();
-    return;
-  }
-  const index = snapshot.candidates.indexOf(row);
-  if (index >= shown) {
-    shown = Math.ceil((index + 1) / pageSize) * pageSize;
-    drawList();
-  }
-  const button = buttons.get(row.id);
-  button.setAttribute("aria-pressed", "true");
-  if (!el("candidates").hidden) listReveal(button);
-  const marker = markers.get(row.id);
-  marker?.getElement().classList.add("selected");
-  marker?.unbindTooltip().bindTooltip(`Fire ${rankLabel(index)} · ${clockTime.format(new Date(row.acquired_at))} IST`, {
-    permanent: true, direction: "top", offset: [0, -10], className: "fire-label", opacity: 1,
-  });
-  el("previous").disabled = index === 0;
-  el("next").disabled = index === snapshot.candidates.length - 1;
-  el("distance").textContent = `${row.distance_km} km from Delhi`;
-  let alignment = "Wind points almost directly toward Delhi.";
-  if (snapshot.wind.speed_ms === 0) alignment = "Winds are calm.";
-  else if (row.angle_deg >= 90) alignment = "Wind points across or away from Delhi.";
-  else if (row.angle_deg > 30) alignment = "Wind passes well to the side of Delhi.";
-  else if (row.angle_deg > 5) alignment = "Wind points roughly toward Delhi.";
-  el("alignment").textContent = alignment;
-  el("travel").textContent = row.travel_hours === null ? "Travel time is unavailable." :
-    `Estimated travel time ${row.travel_hours} h`;
-  regional = false;
-  el("detail-rank").textContent = rankLabel(index);
-  frameMap(animate);
-  drawGuide();
-  const maximum = document.createElement("small");
-  maximum.textContent = " / 100";
-  el("total").replaceChildren(points(row.total), maximum);
-
-  el("observation").textContent = `${row.lat.toFixed(3)}°, ${row.lon.toFixed(3)}° · ${localTime(row.acquired_at)} · ${row.frp_mw} MW fire radiative power`;
-  el("factors").replaceChildren();
-  for (const [key, label, limit] of [["plume", "Plume concentration", 50], ["alignment", "Wind alignment", 30],
-    ["timing", "Travel-time consistency", 20]]) {
-    const term = document.createElement("dt");
-    const value = document.createElement("dd");
-    term.textContent = label;
-    value.textContent = `${points(row.points[key])} / ${limit}`;
-    const bar = document.createElement("div");
-    bar.className = "factor-track";
-    bar.setAttribute("aria-hidden", "true");
-    bar.style.setProperty("--fill", `${100 * row.points[key] / limit}%`);
-    const factor = document.createElement("div");
-    value.append(bar);
-    factor.append(term, value);
-    el("factors").append(factor);
-  }
-  el("geometry").textContent = `${row.angle_deg.toFixed(1)}° off the wind axis · ${row.elapsed_hours} h since detection at the target hour.`;
-  el("normalization").hidden = !snapshot.candidates.every((item) => item.concentration_raw === row.concentration_raw);
-  detailsMotion?.stop();
-  if (window.Motion && !reduceMotion.matches) {
-    detailsMotion = Motion.animate("#explanation .identity, #explanation .reason", {
-      opacity: [.65, 1], transform: ["translateY(4px)", "translateY(0px)"],
-    }, { duration: .22, ease: "easeOut" });
-  }
-}
-
-function setStatus(state, label) {
-  el("status").dataset.state = state;
-  if (el("status").textContent !== label) el("status").textContent = label;
-}
-
-function refreshStatus() {
-  if (!snapshot || el("workspace").hidden) return;
-  if (route === "live" && Date.now() >= Date.parse(snapshot.stale_after)) setStatus("stale", "Stale snapshot");
-  else if (route === "replay") setStatus("active", "Synthetic detections");
-  else if (snapshot.state === "quiet") setStatus("quiet", "Quiet window");
-  else setStatus("active", "Current snapshot");
-}
-
-function showEmpty(message, offerReplay) {
-  const panel = el("empty");
-  panel.replaceChildren();
-  panel.hidden = !message;
-  if (!message) return;
-  const text = document.createElement("p");
-  text.textContent = message;
-  panel.append(text);
-  if (offerReplay) {
-    const link = document.createElement("a");
-    link.href = "#replay";
-    link.textContent = "Open historical Replay";
-    panel.append(link);
-  }
-}
-
-function render(data, error) {
+function render(data) {
   snapshot = data;
-  select(null);
-  shown = pageSize;
-  drawMap();
-  drawList();
-  if (!data) {
-    const invalid = error === "invalid";
-    const message = invalid ? "Snapshot format is invalid or unsupported." : "No snapshot is currently available.";
-    setStatus(error, invalid ? "Invalid snapshot" : "Snapshot unavailable");
-    el("summary").textContent = "";
-    el("health-content").textContent = `${message} No source timings are available.`;
-    el("sources").textContent = "";
-    showEmpty(message, route === "live");
-    return;
-  }
-  refreshStatus();
-  const wind = data.wind;
-  el("wind-inset").hidden = false;
-  el("wind-source").textContent = route === "replay" ? "ERA5 wind at 10 m" : "Modelled wind at 10 m";
-  el("wind-bearing").textContent = wind.speed_ms ? "↑" : "·";
-  el("wind-bearing").style.transform = `rotate(${wind.towards_deg}deg)`;
-  const compass = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
-  const direction = compass[Math.round(wind.towards_deg / 22.5) % 16];
-  el("wind-value").textContent = wind.speed_ms ? `${wind.speed_ms} m/s toward ${direction}` : "Calm";
-  el("wind-value").title = wind.speed_ms ? `Toward ${wind.towards_deg}°` : "";
-  el("summary").textContent = localTime(data.target_at);
-  const windowLabel = document.createElement("span");
-  windowLabel.textContent = `Observation window ${timeLabel(data.window_start)} to ${timeLabel(data.window_end)}`;
-  const windCredit = data.sources.wind.credit.replace("Meteorological FROM converted to TOWARDS.", "Wind direction converted from origin to destination.");
-  el("sources").replaceChildren(windowLabel, `${data.sources.fires.credit} · ${windCredit}`);
-  el("health-content").textContent = `Snapshot generated ${timeLabel(data.generated_at)}. ${data.sources.fires.provider} checked ${timeLabel(data.sources.fires.retrieved_at)}. ${data.sources.wind.provider} checked ${timeLabel(data.sources.wind.retrieved_at)}.`;
-  showEmpty(data.state === "quiet" ? "No valid detections were returned in this window. The source can miss fires between overpasses or under cloud cover." : "", true);
-  if (data.candidates.length) select(data.candidates[0], false);
+  const text = finding(data);
+  el("title").textContent = text.title;
+  el("lede").textContent = text.lede;
+  el("spread").textContent = text.spread;
+  el("spread").hidden = !text.spread;
+  el("fragile").textContent = text.fragile;
+  el("fragile").hidden = !text.fragile;
+  el("way-out").hidden = true;
+  results(data);
+  heat(data);
+  el("results").hidden = false;
+  el("play").disabled = el("slider").disabled = false;
+  map.show(data);
+  setTime(24);
 }
 
-async function readHealth(pending) {
-  try {
-    const signal = AbortSignal.any([pending.signal, AbortSignal.timeout(5000)]);
-    const response = await fetch("./data/health.json", { signal, cache: "no-cache" });
-    if (!response.ok) return;
-    const health = await response.json();
-    if (request !== pending || route !== "live" || health?.schema_version !== 1) return;
-    const last = health.latest_attempt;
-    if (!timestamp(last?.finished_at) || !["success", "failed"].includes(last.outcome)
-        || !within(last.duration_ms, 0, Number.MAX_VALUE) || !Array.isArray(health.recent_attempts)) return;
-    const panel = el("health-content");
-    const note = document.createElement("p");
-    if (health.last_success?.snapshot_id !== snapshot?.snapshot_id) {
-      note.textContent = "The reported health and displayed snapshot do not match.";
-      panel.append(note);
-      return;
-    }
-    if (!health.last_success && last.outcome === "failed") {
-      el("summary").textContent = "No valid Live snapshot yet.";
-      showEmpty("The latest processing attempt failed before any snapshot could be published.", true);
-    }
-    note.textContent = `Latest reported attempt ${timeLabel(last.finished_at)} · ${last.outcome === "success"
-      ? "built successfully" : "failed"} · ${(last.duration_ms / 1000).toFixed(1)} s.`;
-    if (typeof last.run_url === "string"
-        && /^https:\/\/github\.com\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+\/actions\/runs\/[0-9]+$/.test(last.run_url)) {
-      const link = document.createElement("a");
-      link.href = last.run_url;
-      link.textContent = "View workflow run";
-      note.append(" ", link);
-    }
-    panel.append(note);
-    const labels = { ok: "available", empty: "no detections", unavailable: "unavailable",
-      invalid: "invalid response", unattempted: "not attempted" };
-    const sources = document.createElement("p");
-    sources.textContent = `FIRMS ${labels[last.sources?.firms] ?? "unknown"} · Open-Meteo ${labels[last.sources?.open_meteo] ?? "unknown"}.`;
-    panel.append(sources);
-    if (last.counts && ["received", "accepted", "invalid"].every((key) => Number.isInteger(last.counts[key]))) {
-      const counts = document.createElement("p");
-      counts.textContent = `${last.counts.accepted} accepted of ${last.counts.received} received · ${last.counts.invalid} invalid.`;
-      panel.append(counts);
-    }
-    if (health.recent_attempts.length) {
-      const history = document.createElement("p");
-      const successes = health.recent_attempts.filter((item) => item?.outcome === "success").length;
-      history.textContent = `${successes} successful builds in ${health.recent_attempts.length} reported attempts.`;
-      panel.append(history);
-    }
-  } catch {
-    // Snapshot results and source timestamps remain visible if health is unavailable.
-  }
-}
-
-async function readResearch() {
-  const host = el("research-results");
-  if (host.childElementCount) return;
-  const heading = document.createElement("h2");
-  heading.textContent = "Matched-day correlations";
-  host.append(heading);
-  try {
-    const response = await fetch("./data/research.json", { signal: AbortSignal.timeout(5000) });
-    if (!response.ok) throw new Error("Results unavailable");
-    const report = await response.json();
-    if (report.schema_version !== 1 || report.status !== "preliminary_measured_comparison") throw new Error("Invalid results");
-    const table = document.createElement("table");
-    table.className = "study-table";
-    const header = table.createTHead().insertRow();
-    for (const label of ["Period", "n", "Fire count", "Total FRP", "Transport"]) {
-      const cell = document.createElement("th");
-      cell.scope = "col";
-      cell.textContent = label;
-      header.append(cell);
-    }
-    const periodLabels = { nov2024: "Nov 2024", jul2025: "Jul 2025", nov2025: "Nov 2025" };
-    const rows = report.periods.map((period) => [periodLabels[period.id], report.episodes[period.id]]);
-    rows.push(["Pooled", report.pooled_descriptive]);
-    const body = table.createTBody();
-    for (const [label, summary] of rows) {
-      const row = body.insertRow();
-      const period = document.createElement("th");
-      period.scope = "row";
-      period.textContent = label;
-      row.append(period);
-      row.insertCell().textContent = String(summary.matched_days);
-      for (const key of ["fire_count", "total_frp_mw", "transport_relative"]) {
-        const { pearson, spearman } = summary.statistics[key];
-        row.insertCell().textContent = Number.isFinite(pearson) && Number.isFinite(spearman)
-          ? `${pearson.toFixed(2)} / ${spearman.toFixed(2)}` : "—";
-      }
-    }
-    const caption = table.createCaption();
-    caption.textContent = "Pearson r / Spearman ρ. n counts matched UTC days.";
-    const coverage = document.createElement("p");
-    coverage.textContent = "November 2024 had no ITO files in the selected archive. July 2025 had 9 matched days and November 2025 had 7.";
-    host.append(table, coverage);
-  } catch {
-    const message = document.createElement("p");
-    message.textContent = "The evaluation summary is unavailable.";
-    host.append(message);
-  }
-}
-
-async function navigate() {
-  const hash = window.location.hash.slice(1);
-  const next = pages.includes(hash) ? hash : "live";
-  request?.abort();
-  map?.stop();
-  window.scrollTo(0, 0);
-  route = next;
-  for (const link of links) {
-    if (link.hash === `#${next}`) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  }
-  el("research").hidden = next !== "research";
-  el("about").hidden = next !== "about";
-  el("workspace").hidden = next === "research" || next === "about";
-  document.querySelector(".skip").hidden = el("workspace").hidden;
-  if (el("workspace").hidden) {
-    el("health-content").textContent = "Open Live or Replay to see its source timestamps.";
-    if (next === "research") readResearch();
-    return;
-  }
-  const pending = new AbortController();
-  request = pending;
-  const live = next === "live";
-  el("view-title").textContent = live ? "Delhi" : "Delhi replay";
-  el("sources").textContent = "";
-  setList(false, false);
-  setDetails(false);
-  setStatus("loading", "Loading");
-  el("summary").textContent = "";
-  el("wind-inset").hidden = true;
-  el("health-content").textContent = "Waiting for snapshot.";
-  select(null);
-  showEmpty("", false);
+function clear(title, lede = "", link) {
+  stop();
   snapshot = null;
-  drawList();
-  drawMap();
-  const timeout = window.setTimeout(() => pending.abort("timeout"), 10_000);
+  open = null;
+  el("title").textContent = title;
+  el("lede").textContent = lede;
+  el("spread").hidden = el("fragile").hidden = true;
+  el("way-out").hidden = !link;
+  if (link) {
+    el("way-link").href = link.href;
+    el("way-link").textContent = link.text;
+  }
+  el("results").hidden = true;
+  heat(null);
+  el("play").disabled = el("slider").disabled = true;
+  el("clock").textContent = el("ago").textContent = "";
+  el("slider").removeAttribute("aria-valuetext");
+  map.show(null);
+}
+
+// Date choice
+const built = () => index.days.filter((d) => d.status !== "failed");
+const go = (day) => { location.hash = `day/${day}`; };
+
+function neighbour(step) {
+  const days = built();
+  return step < 0 ? days.findLast((d) => d.date < shownDay) : days.find((d) => d.date > shownDay);
+}
+
+function calendar() {
+  const year = (DAY.test(shownDay) ? shownDay : index.default_date ?? index.days.at(-1)?.date ?? "").slice(0, 4);
+  const listed = index.days.filter((d) => d.date.startsWith(year));
+  if (!listed.length) return [];
+  const found = new Map(listed.map((d) => [d.date, d]));
+  const days = [];
+  for (let t = dayDate(listed[0].date); t <= dayDate(listed.at(-1).date); t = new Date(t.getTime() + 864e5)) {
+    const date = t.toISOString().slice(0, 10);
+    days.push(found.get(date) ?? { date, status: "absent" });
+  }
+  return days;
+}
+
+function strip() {
+  const days = calendar();
+  const svg = el("strip");
+  const top = Math.max(1, ...days.map((d) => d.supported ?? 0));
+  svg.setAttribute("viewBox", `0 0 ${days.length || 1} 44`);
+  svg.replaceChildren(...days.map((day, i) => {
+    const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    const missing = day.status === "failed" || day.status === "absent";
+    const height = missing ? 3 : (day.supported / top) * 44;
+    bar.setAttribute("x", i + 0.15);
+    bar.setAttribute("width", missing ? 0.35 : 0.7);
+    bar.setAttribute("y", 44 - height);
+    bar.setAttribute("height", height);
+    bar.setAttribute("class", `${missing ? "gap" : "bar"}${day.date === shownDay ? " on" : ""}`);
+    return bar;
+  }));
+  svg.onclick = (event) => {
+    const box = svg.getBoundingClientRect();
+    const day = days[Math.floor(((event.clientX - box.left) / box.width) * days.length)];
+    if (day?.supported !== undefined) go(day.date);
+  };
+  el("strip-caption").textContent = days.length
+    ? `Supported detections per day, ${shortDay(dayDate(days[0].date))} to ${longDay(dayDate(days.at(-1).date))}. Short marks are missing dates.`
+    : "";
+}
+
+// "1 and 2 October 2026": days of one month share its name.
+function dateList(dates) {
+  const months = new Map();
+  for (const date of dates) {
+    const month = monthName(dayDate(date));
+    if (!months.has(month)) months.set(month, []);
+    months.get(month).push(Number(date.slice(8)));
+  }
+  return join([...months].map(([month, days]) => `${join(days.map(String))} ${month}`));
+}
+
+function missingNote() {
+  const reasons = new Map();
+  for (const day of index.days.filter((d) => d.status === "failed")) {
+    if (!reasons.has(day.error)) reasons.set(day.error, []);
+    reasons.get(day.error).push(day.date);
+  }
+  const text = [...reasons].map(([code, dates]) => {
+    const one = dates.length === 1;
+    const why = code === "window_not_available"
+      ? `no single FIRMS product covers the 48 hours before ${one ? "it" : "them"}` : `the build failed (${code})`;
+    return `${dateList(dates)} ${one ? "is" : "are"} not available: ${why}.`;
+  });
+  const absent = calendar().filter((d) => d.status === "absent").length;
+  if (absent) text.push(`${plural(absent, "other date")} in this range ${absent === 1 ? "has" : "have"} not been built.`);
+  el("missing").textContent = text.join(" ");
+  el("missing").hidden = !text.length;
+}
+
+function dateControl() {
+  const select = el("date");
+  const groups = new Map();
+  for (const day of built()) {
+    const month = monthName(dayDate(day.date));
+    if (!groups.has(month)) {
+      const group = node("optgroup");
+      group.label = month;
+      groups.set(month, group);
+    }
+    const option = node("option", `${shortDay(dayDate(day.date))}, ${plural(day.supported, "supported fire")}`);
+    option.value = day.date;
+    groups.get(month).append(option);
+  }
+  select.replaceChildren(...groups.values());
+  if (!built().some((d) => d.date === shownDay)) {
+    const placeholder = node("option", "Choose a date");
+    placeholder.value = "";
+    placeholder.disabled = true;
+    select.prepend(placeholder);
+    select.value = "";
+  } else {
+    select.value = shownDay;
+  }
+  el("prev").disabled = !neighbour(-1);
+  el("next").disabled = !neighbour(1);
+  strip();
+  missingNote();
+  el("dates").hidden = false;
+}
+
+el("date").addEventListener("change", (event) => go(event.target.value));
+el("prev").addEventListener("click", () => { const d = neighbour(-1); if (d) go(d.date); });
+el("next").addEventListener("click", () => { const d = neighbour(1); if (d) go(d.date); });
+
+// Views
+async function showDay(requested, mine) {
+  clear("Loading");
+  let data;
   try {
-    const response = await fetch(live ? "./data/latest.json" : "./data/replay/delhi-2024-era5-v1.json",
-      { signal: pending.signal, cache: "no-cache" });
-    if (!response.ok) throw new Error("unavailable");
-    const data = await response.json();
-    if (request !== pending || route !== next) return;
-    if (!validSnapshot(data, next)) render(null, "invalid");
-    else render(data);
+    data = await loadIndex();
+  } catch {
+    if (mine === sequence) clear("Season data is not available", "The list of dates could not be read. Try again later.");
+    return;
+  }
+  if (mine !== sequence) return;
+  const day = requested ?? data.default_date;
+  shownDay = day ?? "";
+  dateControl();
+  const entry = data.days.find((d) => d.date === day);
+  const fallback = data.default_date && data.default_date !== day
+    ? { href: `#day/${data.default_date}`, text: `Open ${longDay(dayDate(data.default_date))}` } : null;
+  const label = DAY.test(day ?? "") && isNumber(dayDate(day).getTime()) ? longDay(dayDate(day)) : "This date";
+  if (!entry || entry.status === "failed") {
+    clear(day ? `${label} is not available` : "No days have been built yet",
+      entry ? "This date could not be built." : day ? "This date has not been built." : "", fallback);
+    return;
+  }
+  el("nav-day").href = `#day/${day}`;
+  el("title").textContent = `Loading ${label}`;
+  try {
+    const loaded = await loadDay(entry);
+    if (mine !== sequence) return;
+    render(loaded);
+    document.title = `${label} | SmokeTrace`;
+  } catch {
+    if (mine === sequence) clear(`${label} could not be read`, "The data file is missing or did not pass its checks.", fallback);
+  }
+}
+
+async function showLatest(mine) {
+  clear("Loading");
+  const season = { href: "#", text: "See the season" };
+  try {
+    const data = parse(await read("./data/v2/latest.json"));
+    if (mine !== sequence) return;
+    if (!validSnapshot(data) || data.mode !== "latest") throw new Error("invalid latest");
+    render(data);
+    const age = Math.max(0, (Date.now() - Date.parse(data.target_at)) / 36e5);
+    const since = age < 1 ? "less than an hour" : age < 48 ? plural(Math.floor(age), "hour") : plural(Math.floor(age / 24), "day");
+    el("age").textContent = `${age > STALE_HOURS ? "Stale data. " : ""}Data for ${istStamp(new Date(data.target_at))} IST, ${since} old.`;
+    el("age").hidden = false;
   } catch (error) {
-    if (request === pending && route === next) render(null, error instanceof SyntaxError ? "invalid" : "unavailable");
-  } finally {
-    window.clearTimeout(timeout);
+    if (mine !== sequence) return;
+    if (error.missing) clear("Latest is not available yet", "No current file has been published.", season);
+    else clear("Latest could not be read", "The data file did not pass its checks or could not be loaded.", season);
   }
-  if (live && request === pending && route === next) readHealth(pending);
 }
 
-function setDetails(open) {
-  el("breakdown").hidden = !open;
-  el("details-toggle").setAttribute("aria-expanded", String(open));
-  el("details-toggle").textContent = open ? "Hide details" : "View details";
-}
-
-phone.addEventListener("change", () => setList(!el("candidates").hidden, false));
-
-function step(direction) {
-  if (!selected) return;
-  const row = snapshot.candidates[snapshot.candidates.indexOf(selected) + direction];
-  if (row) select(row, true);
-}
-
-el("toggle-list").addEventListener("click", () => setList(el("candidates").hidden));
-el("close-list").addEventListener("click", () => setList(false));
-el("previous").addEventListener("click", () => step(-1));
-el("next").addEventListener("click", () => step(1));
-el("details-toggle").addEventListener("click", () => {
-  setDetails(el("breakdown").hidden);
-  frameMap();
-});
-let touchStart;
-const strip = document.querySelector(".fire-strip");
-strip.addEventListener("touchstart", (event) => {
-  touchStart = event.touches.length === 1 ? event.touches[0] : null;
-}, { passive: true });
-strip.addEventListener("touchend", (event) => {
-  if (!touchStart) return;
-  const dx = event.changedTouches[0].clientX - touchStart.clientX;
-  const dy = event.changedTouches[0].clientY - touchStart.clientY;
-  if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 2) step(dx < 0 ? 1 : -1);
-  touchStart = null;
-});
-el("reset-map").addEventListener("click", resetMap);
-el("distance-guide").addEventListener("change", drawGuide);
-document.addEventListener("keydown", (event) => {
-  const health = document.querySelector(".health");
-  if (event.key !== "Escape") return;
-  if (!health.open && !el("candidates").hidden) setList(false);
-  else if (!health.open && !el("breakdown").hidden) {
-    setDetails(false);
-    el("details-toggle").focus();
-    frameMap();
-  } else if (health.open) {
-    health.open = false;
-    health.querySelector("summary").focus();
+// The rule's numbers come from the default day's file. Without them the section stays hidden.
+async function showRule(mine) {
+  el("heat-method").hidden = true;
+  try {
+    const { days, default_date: date } = await loadIndex();
+    const entry = days.find((d) => d.date === date && d.status !== "failed");
+    if (!entry) return;
+    const check = (await loadDay(entry)).heat_source_check;
+    if (!check || mine !== sequence) return;
+    el("heat-rule").textContent = `Heat found within ${check.radius_km} km on at least ${check.min_dates} dates `
+      + `spanning at least ${check.min_span_days} days is treated as a repeated heat source, such as a kiln or a `
+      + "factory. Those detections are left out of the fires, areas and counts.";
+    el("heat-method").hidden = false;
+  } catch {
+    // The rest of the page does not depend on the data files.
   }
-});
-document.addEventListener("click", (event) => {
-  if (!event.target.closest(".health")) document.querySelector(".health").open = false;
-});
-el("more").addEventListener("click", () => {
-  const next = snapshot.candidates[shown];
-  shown += pageSize;
-  drawList();
-  buttons.get(next.id)?.focus();
-});
-document.querySelector(".skip").addEventListener("click", (event) => {
-  event.preventDefault();
-  if (selected) setList(true);
-  else el("map").focus();
-});
-window.addEventListener("hashchange", navigate);
-window.setInterval(refreshStatus, 30_000);
-navigate();
+}
+
+function route() {
+  const mine = ++sequence;
+  const hash = location.hash.slice(1);
+  const view = hash === "method" || hash === "latest" ? hash : "day";
+  el("app").dataset.view = view;
+  el("method").hidden = view !== "method";
+  el("dates").hidden = true;
+  el("age").hidden = true;
+  el("missing").hidden = true;
+  for (const name of ["day", "latest", "method"]) {
+    el(`nav-${name}`).toggleAttribute("aria-current", name === view);
+    if (name === view) el(`nav-${name}`).setAttribute("aria-current", "page");
+  }
+  stop();
+  document.title = view === "method" ? "How it works | SmokeTrace" : view === "latest" ? "Latest | SmokeTrace" : "SmokeTrace";
+  if (view === "method") {
+    scrollTo(0, 0);
+    showRule(mine);
+  } else if (view === "latest") showLatest(mine);
+  else showDay(hash.startsWith("day/") ? hash.slice(4) : null, mine);
+}
+
+addEventListener("hashchange", route);
+route();

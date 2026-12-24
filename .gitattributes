@@ -6,3 +6,5 @@ backend/app/data/districts.json text eol=lf
 site/data/v2/*.json text eol=lf
 # The regression fixture README records this checksum.
 tests/fixtures/snapshot_v2/*.csv text eol=lf
+# The vendored library, font and licences stay byte for byte as downloaded.
+site/vendor/** -text

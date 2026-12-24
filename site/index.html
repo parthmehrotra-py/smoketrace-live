@@ -3,113 +3,160 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore fire detections and relative smoke transport plausibility for Delhi.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/; connect-src 'self' https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>SmokeTrace Live</title>
-  <link rel="stylesheet" href="./vendor/leaflet/leaflet.css">
+  <meta name="description" content="Where did Delhi's air come from, and which detected fires could it have passed on the way?">
+  <title>SmokeTrace</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./vendor/maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="./style.css">
-  <script defer src="./vendor/leaflet/leaflet.js"></script>
-  <script defer src="./vendor/motion/motion.js"></script>
-  <script defer src="./app.js"></script>
+  <script defer src="./vendor/maplibre/maplibre-gl-csp.js"></script>
+  <script type="module" src="./app.js"></script>
 </head>
 <body>
-  <a class="skip" href="#candidates">Skip to candidate list</a>
-  <header class="masthead">
-    <a class="brand" href="#live">Smoke<span>Trace</span></a>
-    <nav aria-label="Main navigation">
-      <a href="#live">Live</a><a href="#replay">Replay</a><a href="#research">Research</a><a href="#about">About</a>
-    </nav>
-    <details class="health">
-      <summary>System health</summary>
-      <div id="health-content">Waiting for snapshot.</div>
-    </details>
+<div class="app" id="app">
+  <header class="head">
+    <div class="top">
+      <a class="brand" href="#">SmokeTrace</a>
+      <nav aria-label="Main">
+        <a id="nav-day" href="#">Season</a>
+        <a id="nav-latest" href="#latest">Latest</a>
+        <a id="nav-method" href="#method">How it works</a>
+      </nav>
+    </div>
+    <div class="dates" id="dates" hidden>
+      <div class="pick">
+        <label for="date">Date</label>
+        <button type="button" id="prev" aria-label="Previous day">&lsaquo;</button>
+        <select id="date"></select>
+        <button type="button" id="next" aria-label="Next day">&rsaquo;</button>
+      </div>
+      <p class="small">Opens on the season day with the most supported detections (supported by at least two weather models).</p>
+      <div class="strip">
+        <svg id="strip" aria-hidden="true" preserveAspectRatio="none"></svg>
+        <p class="small" id="strip-caption"></p>
+      </div>
+    </div>
+    <p class="small" id="age" role="status" hidden></p>
   </header>
 
-  <main>
-    <section id="workspace" aria-labelledby="view-title">
-      <div class="explorer">
-        <aside id="candidates" tabindex="-1" aria-labelledby="list-title" hidden>
-          <div class="list-head">
-            <div><h2 id="list-title">Ranked detections</h2><p>Relative plausibility score / 100</p></div>
-            <button id="close-list" aria-label="Close detections">×</button>
-          </div>
-          <ol id="ranked"></ol>
-          <button id="more" hidden>Show more detections</button>
-        </aside>
-        <section class="canvas" aria-label="Detection map">
-          <div class="overview">
-            <div class="place"><h1 id="view-title">Delhi</h1><span id="summary"></span></div>
-            <div id="wind-inset" hidden><span id="wind-bearing" aria-hidden="true"></span><span id="wind-source"></span> <span id="wind-value"></span></div>
-            <span id="status" role="status" aria-live="polite">Loading</span>
-          </div>
-          <button id="toggle-list" aria-controls="candidates" aria-expanded="false" hidden><span id="count"></span></button>
-          <div id="map" aria-label="Interactive map of fire detections and the Delhi target" tabindex="-1"></div>
-          <div id="empty" hidden></div>
-          <section id="explanation" aria-labelledby="why-title" hidden>
-            <div class="fire-strip">
-              <div class="identity" aria-live="polite">
-                <h2 id="why-title">Fire <span id="detail-rank"></span></h2>
-                <p id="distance"></p>
-              </div>
-              <div class="reason"><p id="alignment"></p><p id="travel"></p></div>
-              <button id="details-toggle" aria-controls="breakdown" aria-expanded="false">View details</button>
-              <div class="steps">
-                <button id="previous" aria-label="Previous fire">←</button>
-                <button id="next">Next fire <span aria-hidden="true">→</span></button>
-              </div>
-            </div>
-            <div id="breakdown" hidden>
-              <div><h2>Why this fire?</h2><p id="observation"></p><p id="geometry"></p>
-                <p id="normalization" hidden>All plume values in this batch are equal. Each detection receives all 50 plume points.</p>
-              </div>
-              <div><div class="score-band"><span>Relative plausibility score</span><strong id="total"></strong></div>
-                <dl id="factors"></dl></div>
-            </div>
-          </section>
-        </section>
-      </div>
-      <div class="map-footer">
-        <ul class="legend" aria-label="Map legend">
-          <li><i class="fire-dot" aria-hidden="true"></i>Fire detection</li>
-          <li><i class="target-dot" aria-hidden="true"></i>Delhi</li>
-        </ul>
-        <label><input type="checkbox" id="distance-guide" checked disabled> Distance guide</label>
-        <button id="reset-map">Reset view</button>
-        <span id="tile-status" role="status"></span>
-      </div>
-      <footer class="provenance"><p id="sources"></p>
-        <p>Scores compare detections in this window. They cannot establish how much smoke reached Delhi. <a href="#research">Method and limitations</a></p>
-      </footer>
+  <div class="stage" id="stage">
+    <section class="map" aria-label="Map of the air paths to Delhi and satellite fire detections">
+      <div id="map"></div>
+      <canvas id="air" aria-hidden="true"></canvas>
+      <canvas id="wind" aria-hidden="true"></canvas>
+      <div id="labels" aria-hidden="true"></div>
+      <p id="map-note" role="status" hidden></p>
     </section>
-
-    <article id="research" class="reading" hidden>
-      <h1>Research</h1>
-      <h2>How detections are ranked</h2>
-      <p>The Gaussian plume model estimates relative transport to a single Delhi receptor using fire radiative power and wind. The ranking assigns up to 50 points for batch-normalized plume concentration, 30 for wind alignment and 20 for travel-time consistency.</p>
-      <h2>What the score can tell you</h2>
-      <p>The model uses simplified, steady winds and treats fire radiative power as an emission proxy. Satellite overpasses and cloud cover affect detections. The model omits terrain, deposition, chemistry and emissions from other sources.</p>
-      <h2>Historical evaluation</h2>
-      <p>We compared the arrival-day transport proxy, fire detection count and total fire radiative power against measured daily PM2.5 at the <a href="https://explore.openaq.org/locations/5613">ITO CPCB station</a>. Each matched UTC day required at least 18 complete measurement hours.</p>
-      <div id="research-results" aria-live="polite"></div>
-      <p>Three July days reported a daily mean of exactly zero. A post hoc check excluding those days left the transport proxy weaker than the simpler baselines in July. The archive provided no separate quality flag for these measurements.</p>
-      <p>The results are exploratory. The two months had different conditions, so the pooled correlations can reflect differences between months. Positive correlation does not establish smoke attribution.</p>
-      <p><a href="./data/research.json">Machine-readable results and coverage</a></p>
-    </article>
-    <article id="about" class="reading" hidden>
-      <h1>About SmokeTrace</h1>
-      <p>SmokeTrace combines satellite fire detections and modelled wind with a Gaussian dispersion model. The static application reads a versioned JSON snapshot built by the Python ranking pipeline.</p>
-      <h2>Sources</h2>
-      <ul>
-        <li><a href="https://firms.modaps.eosdis.nasa.gov/api/area/">NASA LANCE FIRMS</a> provides NOAA-20 VIIRS detections for Live.</li>
-        <li><a href="https://open-meteo.com/en/docs">Open-Meteo</a> provides modelled 10 m wind. SmokeTrace converts meteorological FROM bearings to TOWARDS bearings. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></li>
-        <li>Replay uses six bundled synthetic detections and a wind value derived from a <a href="https://doi.org/10.24381/cds.adbb2d47">Copernicus Climate Change Service / ECMWF ERA5</a> subset. Contains modified Copernicus Climate Change Service information (2024).</li>
-        <li>Map tiles use <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</li>
+    <section class="time" aria-label="Time before arrival">
+      <button type="button" id="play">Play</button>
+      <div>
+        <div class="when"><b id="clock"></b><span id="ago"></span></div>
+        <input id="slider" type="range" min="-48" max="0" step="1" value="-24" aria-label="Hours before arrival in Delhi">
+        <div class="ticks" aria-hidden="true"><span>48 h before</span><span>36</span><span>24</span><span>12</span><span>arrival</span></div>
+      </div>
+      <ul class="key" aria-label="Map legend">
+        <li><i class="k-path"></i>Air path, one per weather model</li>
+        <li><i class="k-spread"></i>Range of possible paths</li>
+        <li><i class="k-fire"></i>Fire near a path in time</li>
+        <li><i class="k-other"></i>Other fires</li>
+        <li id="key-heat" hidden><i class="k-heat"></i>Repeated heat source, left out</li>
+        <li><i class="k-wind"></i>Wind</li>
       </ul>
-      <h2>Team Codevaders</h2>
-      <ul><li>Debdut Pal, Data &amp; Modeling lead</li><li>Parth Mehrotra, Backend &amp; API Integration</li><li>Sayan Biswas, Frontend &amp; UI</li></ul>
-      <p><a href="https://github.com/parthmehrotra-py/SMOKETRACE">Original repository and local API instructions</a></p>
-    </article>
-    <noscript>Enable JavaScript to view the snapshot and interactive map.</noscript>
+    </section>
+  </div>
+
+  <main class="body">
+    <div id="finding" aria-live="polite">
+      <h1 id="title">Loading</h1>
+      <p id="lede"></p>
+      <p id="spread" hidden></p>
+      <p id="fragile" hidden></p>
+      <p id="way-out" hidden><a id="way-link" href="#"></a></p>
+    </div>
+    <div id="results" hidden>
+      <section id="agreed">
+        <h2>Fire areas the models agree on</h2>
+        <p class="small" id="list-rule"></p>
+        <ol id="areas"></ol>
+      </section>
+      <details id="others">
+        <summary>Other areas a path passed</summary>
+        <p class="small" id="count-rule"></p>
+        <ol id="more-areas"></ol>
+        <p class="small" id="unpassed"></p>
+      </details>
+      <div id="heat" hidden>
+        <p class="small" id="heat-line"></p>
+        <details>
+          <summary>Detections left out</summary>
+          <ul class="small scroll" id="heat-list" tabindex="0" aria-label="Detections left out as repeated heat sources"></ul>
+        </details>
+      </div>
+      <p class="small">Ordered by model agreement, then modelled influence. This shows which fires the air could have passed. It does not measure how much smoke reached Delhi.</p>
+      <details>
+        <summary>About this data</summary>
+        <ul id="facts" class="small"></ul>
+      </details>
+    </div>
+    <p class="small" id="missing" hidden></p>
+    <noscript><p>Enable JavaScript to view the data and map.</p></noscript>
   </main>
+
+  <article class="reading" id="method" hidden>
+    <h1>How it works</h1>
+    <h2>What it does</h2>
+    <p>SmokeTrace asks where the air reaching Delhi came from, and which satellite fire detections it could have passed on the way. It does not show that any fire led to the pollution measured in Delhi, and it does not estimate pollution levels.</p>
+    <h2>Method</h2>
+    <ol>
+      <li>Trace the air backwards. Start in Delhi at the target hour and step back 48 hours in 15 minute steps, using modelled wind.</li>
+      <li>Repeat for 54 plausible winds: three weather models, two heights, three changes of direction (30 degrees left, none, 30 degrees right) and three changes of speed (0.7, 1 and 1.3 times).</li>
+      <li>Compare each fire detection with where the air was at the right time, allowing 3 hours either side, because a satellite sees only a moment of a burn.</li>
+      <li>Allow for error that grows with distance. A path passes a fire when it comes within 20 km, or within 20% of the distance travelled if that is more.</li>
+      <li>Weigh each detection by its fire radiative power, how close the paths came and the depth of the mixing layer, and group detections by district.</li>
+    </ol>
+    <h2>What "supported" and "influence" mean</h2>
+    <p>A detection is supported when paths from at least two weather models pass it. A model counts for an area when its paths pass a fire there and the area holds at least 5% of that model's influence.</p>
+    <p>Influence is a relative score used to order fires and areas. An area's share is its part of the total for that day. It cannot be compared between days, and it is not an amount of smoke.</p>
+    <p>An area "depends on one detection" when removing a single detection would change its standing.</p>
+    <section id="heat-method" hidden>
+      <h2>Repeated heat sources</h2>
+      <p id="heat-rule"></p>
+      <p>This is a screening rule. No site was individually confirmed, and it can wrongly drop some crop fires or miss some industrial sites.</p>
+      <p>A check of the rule on earlier detections:</p>
+      <blockquote>"On October and November 2025 detections, the same rule found 93% of the detections NASA labels as fixed land sources; 61% of what it flagged carried that label."</blockquote>
+    </section>
+    <h2>Limits</h2>
+    <ul>
+      <li>This model has not yet been checked against measured PM2.5.</li>
+      <li>Satellites see fires only at the moments they pass over.</li>
+      <li>Cloud hides fires.</li>
+      <li>Path error is about 40 to 75 km at 250 km from Delhi, so a single field cannot be named.</li>
+      <li>Fire radiative power stands in for emissions. It is not a measurement of them.</li>
+      <li>Vertical motion, chemistry, deposition and terrain are left out.</li>
+      <li>No other pollution sources are included.</li>
+    </ul>
+    <h2>The earlier version</h2>
+    <p>The first version ranked detections with a single wind reading and a score out of 100. Its exploratory check used one PM2.5 station, ITO in New Delhi. The <a href="./data/research.json">results of that check</a> are for version 1, not for the model on this site.</p>
+    <h2>Sources and licences</h2>
+    <ul>
+      <li>Fire detections: <a href="https://firms.modaps.eosdis.nasa.gov/">NASA LANCE FIRMS</a>, VIIRS NOAA-20.</li>
+      <li>Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</li>
+      <li>Contains modified Copernicus Climate Change Service information (<a href="https://doi.org/10.24381/cds.adbb2d47">ERA5</a>).</li>
+      <li>District boundaries from <a href="https://www.geoboundaries.org/">geoBoundaries</a>. India: <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Pakistan: public domain. They are used only to group detections and imply no position on any border.</li>
+      <li>Map data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, with <a href="https://openmaptiles.org/">OpenMapTiles</a> served by <a href="https://openfreemap.org/">OpenFreeMap</a>.</li>
+      <li><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a> from the AWS open data registry.</li>
+      <li><a href="./vendor/maplibre/LICENSE.txt">MapLibre GL JS licence</a> and <a href="./vendor/anek/LICENSE.txt">Anek Latin font licence</a>.</li>
+    </ul>
+    <h2>Credits</h2>
+    <p>SmokeTrace started as a three-person hackathon project by Team Codevaders:</p>
+    <ul>
+      <li>Debdut Pal, Data &amp; Modeling lead</li>
+      <li>Parth Mehrotra, Backend &amp; API Integration</li>
+      <li>Sayan Biswas, Frontend &amp; UI</li>
+    </ul>
+    <p>Version 2 is Parth Mehrotra's continuation. <a href="https://github.com/parthmehrotra-py/SMOKETRACE">Original repository</a></p>
+  </article>
+</div>
 </body>
 </html>

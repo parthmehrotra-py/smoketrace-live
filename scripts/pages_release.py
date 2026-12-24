@@ -14,17 +14,18 @@ from uuid import uuid4
 
 from backend.app.health import read_live_bundle
 from backend.app.snapshot import atomic_write, validate_snapshot
+from backend.app.snapshot_v2 import MODEL_VERSION, SCHEMA_VERSION, validate_snapshot_v2
 
 _LIMIT = 20 * 1024 * 1024
+# A full season is 61 day files of about 0.4 MB each, plus the map library and fonts.
+_ARTIFACT_LIMIT = 64 * 1024 * 1024
+_DAY_FILE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}\.json")
+# The replay files are checked below but no page reads them, so they are not published.
 _STATIC = (
-    "index.html", "style.css", "app.js", "data/research.json",
-    "vendor/motion/motion.js", "vendor/motion/LICENSE.md",
-    "vendor/barlow/display.woff2", "vendor/barlow/LICENSE.txt",
-    "data/replay/manifest.json", "data/replay/delhi-2024-era5-v1.json",
-    "vendor/leaflet/LICENSE", "vendor/leaflet/leaflet.css", "vendor/leaflet/leaflet.js",
-    "vendor/leaflet/leaflet.js.map", "vendor/leaflet/images/layers-2x.png",
-    "vendor/leaflet/images/layers.png", "vendor/leaflet/images/marker-icon-2x.png",
-    "vendor/leaflet/images/marker-icon.png", "vendor/leaflet/images/marker-shadow.png",
+    "index.html", "style.css", "app.js", "map.js", "data/research.json",
+    "vendor/maplibre/maplibre-gl-csp.js", "vendor/maplibre/maplibre-gl-csp-worker.js",
+    "vendor/maplibre/maplibre-gl.css", "vendor/maplibre/LICENSE.txt",
+    "vendor/anek/anek-latin.woff2", "vendor/anek/LICENSE.txt",
 )
 
 
@@ -120,11 +121,59 @@ def _regular_file(root, name):
     return path
 
 
+def _v2_snapshot(path, mode):
+    content = path.read_bytes()
+    data = json.loads(content)
+    validate_snapshot_v2(data)
+    if data["mode"] != mode or data["dataset_kind"] != "observations":
+        raise ValueError(f"Not a published {mode} observation file: {path.name}")
+    return data, content
+
+
+def _season_files(site):
+    """The v2 index, the day files it lists and latest.json when present, all checked."""
+    root = site / "data/v2"
+    if not root.exists() and not root.is_symlink():
+        return {}
+    files = {"data/v2/index.json": _regular_file(site, "data/v2/index.json")}
+    index = json.loads(files["data/v2/index.json"].read_bytes())
+    if index["schema_version"] != SCHEMA_VERSION or index["model_version"] != MODEL_VERSION:
+        raise ValueError("Unsupported v2 index")
+    built = {}
+    for day in index["days"]:
+        if day["status"] == "failed":
+            continue
+        name = f"{day['date']}.json"
+        if not _DAY_FILE.fullmatch(name) or day["file"] != name or day["date"] in built:
+            raise ValueError("Invalid day entry in the v2 index")
+        built[day["date"]] = day
+    if index["default_date"] not in built:
+        raise ValueError("The default date is not a built day in the v2 index")
+    unlisted = sorted(p.name for p in root.iterdir() if _DAY_FILE.fullmatch(p.name) and p.stem not in built)
+    if unlisted:
+        raise ValueError(f"Day files missing from the v2 index: {', '.join(unlisted)}")
+    for date, day in built.items():
+        path = _regular_file(site, f"data/v2/{date}.json")
+        data, content = _v2_snapshot(path, "archive")
+        if (hashlib.sha256(content).hexdigest() != day["sha256"] or data["target_at"][:10] != date
+                or data["target_at"] != day["target_at"] or data["status"] != day["status"]
+                or data["summary"]["supported"] != day["supported"]
+                or data["summary"].get("heat_sources") != day.get("heat_sources")):
+            raise ValueError(f"Day file does not match the v2 index: {date}")
+        files[f"data/v2/{date}.json"] = path
+    latest = root / "latest.json"
+    if latest.exists() or latest.is_symlink():
+        files["data/v2/latest.json"] = _regular_file(site, "data/v2/latest.json")
+        _v2_snapshot(latest, "latest")
+    return files
+
+
 def package(site, output, *, bundle=None):
     site, output = Path(site), Path(output)
     if output.exists():
         raise ValueError("Use a new output directory for the Pages artifact")
-    files = {name: _regular_file(site, name) for name in _STATIC}
+    files = {name: _regular_file(site, name) for name in
+             (*_STATIC, "data/replay/manifest.json", "data/replay/delhi-2024-era5-v1.json")}
     replay = files["data/replay/delhi-2024-era5-v1.json"].read_bytes()
     manifest = json.loads(files["data/replay/manifest.json"].read_bytes())
     case = json.loads(replay)
@@ -132,6 +181,9 @@ def package(site, output, *, bundle=None):
     if (case["mode"] != "replay" or manifest["sha256"] != hashlib.sha256(replay).hexdigest()
             or manifest["file"] != "delhi-2024-era5-v1.json" or manifest["snapshot_id"] != case["snapshot_id"]):
         raise ValueError("Committed Replay does not match its checksum manifest")
+    for name in ("data/replay/manifest.json", "data/replay/delhi-2024-era5-v1.json"):
+        del files[name]
+    files |= _season_files(site)
     if bundle is not None:
         bundle = Path(bundle)
         files["data/health.json"] = _regular_file(bundle, "health.json")
@@ -139,8 +191,8 @@ def package(site, output, *, bundle=None):
             files["data/latest.json"] = _regular_file(bundle, "latest.json")
         read_live_bundle(bundle)
     total = sum(path.stat().st_size for path in files.values())
-    if total > _LIMIT:
-        raise ValueError("Artifact exceeds the 20 MiB release budget")
+    if total > _ARTIFACT_LIMIT:
+        raise ValueError("Artifact exceeds the 64 MiB release budget")
     for name, path in files.items():
         destination = output / name
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -160,7 +212,7 @@ def main(argv=None):
     prepare.add_argument("--output", type=Path, required=True)
     source = prepare.add_mutually_exclusive_group(required=True)
     source.add_argument("--bundle", type=Path)
-    source.add_argument("--preview", action="store_true", help="Local preview with Replay and no Live data")
+    source.add_argument("--preview", action="store_true", help="Local preview with no v1 Live bundle")
     args = parser.parse_args(argv)
     try:
         if args.command == "prior":
