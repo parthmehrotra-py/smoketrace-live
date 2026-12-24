@@ -4,6 +4,7 @@ from shutil import copytree
 
 import pytest
 
+from backend.app import snapshot
 from backend.app.snapshot import validate_snapshot, write_snapshot
 from scripts.build_snapshot import main
 
@@ -71,3 +72,27 @@ def test_non_finite_json_is_rejected(tmp_path):
     data["candidates"][0]["frp_mw"] = float("nan")
     with pytest.raises(ValueError, match="Invalid frp_mw"):
         validate_snapshot(data)
+
+
+@pytest.mark.parametrize("blocked", [1, 6, 7])
+def test_atomic_write_waits_for_a_file_another_program_has_open(tmp_path, monkeypatch, blocked):
+    output = tmp_path / "index.json"
+    output.write_bytes(b"old")
+    replace, calls, waits = snapshot.os.replace, [], []
+
+    def busy(source, target):
+        calls.append(target)
+        if len(calls) <= blocked:
+            raise PermissionError("in use")
+        replace(source, target)
+
+    monkeypatch.setattr(snapshot.os, "replace", busy)
+    monkeypatch.setattr(snapshot.time, "sleep", waits.append)
+    if blocked == 7:
+        with pytest.raises(PermissionError):
+            snapshot.atomic_write(b"new", output)
+    else:
+        snapshot.atomic_write(b"new", output)
+    assert output.read_bytes() == (b"old" if blocked == 7 else b"new")
+    assert len(waits) == min(blocked, 6)
+    assert list(tmp_path.iterdir()) == [output]

@@ -6,6 +6,7 @@ import math
 import os
 import re
 import tempfile
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -13,6 +14,8 @@ from .config import LIVE_BBOX, LIVE_TARGET, REFERENCE_TIME, require_utc_hour
 from .models.ranking import MODEL_VERSION, rank_fires
 
 SCHEMA_VERSION = 1
+# Windows refuses to replace a file while another program has it open. Try again for about 3 s.
+_REPLACE_WAITS = (0.05, 0.1, 0.2, 0.4, 0.8, 1.6)
 
 
 def utc_text(value):
@@ -197,7 +200,14 @@ def atomic_write(content, output):
             temp.write(content)
             temp.flush()
             os.fsync(temp.fileno())
-        os.replace(temp_path, output)
+        for wait in _REPLACE_WAITS:
+            try:
+                os.replace(temp_path, output)
+                break
+            except PermissionError:
+                time.sleep(wait)
+        else:
+            os.replace(temp_path, output)
     finally:
         if temp_path is not None:
             temp_path.unlink(missing_ok=True)
