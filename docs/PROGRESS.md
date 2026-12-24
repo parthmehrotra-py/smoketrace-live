@@ -10,7 +10,7 @@
 
 ## V2 model, Stage C evidence · 2026-12-24
 
-Scope: [SPEC_V2.md](SPEC_V2.md) Stage C. Status: code complete. **The 2026 season is not built**: it needs a FIRMS key, and none is set. No page uses v2 files yet.
+Scope: [SPEC_V2.md](SPEC_V2.md) Stage C. Status: complete. The 2026 season is built. The Stage D website is in progress.
 
 - **Added** `backend/app/snapshot_v2.py` (schema 2 and validator) and `scripts/build_v2.py` with `latest`, `day DATE`, `range START END`, `validate` and `compare`. Any date from 2020 can be chosen.
 - **Regression case.** 13 November 2024 09:00 UTC: 763 detections, 190 supported, 298,586 bytes raw and 72,814 gzip. The same inputs give the same snapshot id.
@@ -19,10 +19,14 @@ Scope: [SPEC_V2.md](SPEC_V2.md) Stage C. Status: code complete. **The 2026 seaso
 - **v1 comparison, 13 November 2024.** Top 20 overlap 0 of 20. All 20 of v1's detections are passed by at least one v2 model.
 - **Review.** A separate read-only review found no key leak and no wrong numbers. It found four medium issues in incomplete, early and failed days and in the tests. All are fixed.
 - **Tests.** `python -B -m pytest -q -p no:cacheprovider --ignore=tests/browser`, run in two parts, returned 412 passed and 1 skipped. `tests/browser` returned 10 passed. Ruff passed.
-- **Not yet tested against the real service:** FIRMS availability, dated FIRMS windows, and a complete day built from live providers.
+- **2026 season.** `range 2026-10-01 2026-11-30` built 59 of 61 days, all with ERA5, GFS and ICON and `VIIRS_NOAA20_NRT`: 54 agree, 1 disagree (13 November), 4 with no fire near a path (11, 12, 13 and 30 October). 12.6 MB raw. The default day is 16 November: 463 of 877 detections supported, Panipat first with 33% of influence and 3 of 3 models.
+- **Missing days.** 1 and 2 October. FIRMS reported the standard product to 30 September 2026 and near-real-time from 1 October, so neither covers their 48-hour windows.
+- **Checks.** The validator passed all 59 files. A separate script using only the published files found no mismatch in hashes, windows, support flags, counts, area totals, shares or order. Gitleaks found nothing.
+- **Interrupted once.** Windows refused to replace a file at 13 November, probably because another program had it open. `atomic_write` now retries for about 3 seconds. Finished days were kept.
+- **Open accuracy issue: fixed heat sources.** Near-real-time data does not mark industrial heat. 610 of 14,187 detections lie within about 1 km of detections on at least 5 dates spanning at least 21 days, a pattern that fits kilns, factories or power plants. This is a screening rule and no site was confirmed. They hold more than 20% of the influence on 14 of the 55 days with a finding, and 3% on the default day. Removing them changes scientific output and needs owner approval.
 - **Known limit.** A forced rebuild can replace a complete day with an incomplete one. It is flagged, and the next `range` run repairs it.
 
-**Next task:** set `FIRMS_MAP_KEY`, build one 2026 day as a check, then `python -m scripts.build_v2 range 2026-10-01 2026-11-30`. Stage D follows owner review.
+**Next task:** owner decision on fixed heat sources, then finish and review Stage D.
 
 ## V2 model, Stage B evidence · 2026-12-24
 
