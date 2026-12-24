@@ -15,7 +15,7 @@ import pytest
 
 from backend.app import snapshot_v2
 from backend.app.config import LIVE_TARGET, REFERENCE_TIME
-from backend.app.models import districts, ranking, trajectory
+from backend.app.models import districts, heat_sources, ranking, trajectory
 from backend.app.models.plume import haversine_km
 from backend.app.services import firms_client, provider_http, wind_grid
 from backend.app.services.provider_http import ProviderError
@@ -37,6 +37,19 @@ def offline(monkeypatch):
     monkeypatch.setattr(build_v2, "_now", lambda: NOW)
     monkeypatch.setattr(build_v2, "_code_sha", lambda: SHA)
     monkeypatch.setattr(build_v2, "sleep", lambda seconds: None)
+
+
+def use_catalogue(monkeypatch, *points, start=date(2026, 10, 1)):
+    catalogue = heat_sources.Catalogue(
+        start, date(2026, 11, 30), "VIIRS_NOAA20_NRT", 100, tuple(sorted(set(points))),
+    )
+    monkeypatch.setattr(heat_sources, "load", lambda: catalogue)
+
+
+@pytest.fixture(autouse=True)
+def no_heat_sources(monkeypatch):
+    # The made-up fires here must not depend on where the committed catalogue has sources.
+    use_catalogue(monkeypatch)
 
 
 @pytest.fixture(scope="module")
@@ -82,6 +95,9 @@ def test_regression_case(regression):
     assert len(data["paths"]) == 54 and sum(p["central"] for p in data["paths"]) == 3
     assert max(len(p["points"]) for p in data["paths"]) == 49
     assert len(data["wind_field"]["u"]) == 17
+    # Built with the committed catalogue, which starts after this date.
+    assert data["heat_source_check"] is None and data["heat_sources"] == []
+    assert data["summary"]["heat_sources"] == 0
 
 
 def test_wind_field_is_the_model_mean_at_the_blend_level(regression):
@@ -993,3 +1009,143 @@ def test_fetch_block_has_its_own_budget(monkeypatch):
     monkeypatch.setattr(wind_grid, "get_bytes", lambda *args, **kwargs: seen.append(kwargs) or b"")
     wind_grid.fetch_block(wind_grid.HISTORICAL_MODELS[0], TARGET, TARGET)
     assert seen == [{"deadline": 680.0, "compressed": True}]
+
+
+# Repeated heat sources.
+
+@pytest.fixture(scope="module")
+def heated(regression):
+    """The regression case with its three strongest ranked places treated as heat sources."""
+    plain, ensemble, batch = regression
+    places = {(f["lat"], f["lon"]) for f in plain["fires"][:3]}
+    points = [(f["lat"], f["lon"]) for f in batch.fires if (round(f["lat"], 5), round(f["lon"], 5)) in places]
+    with pytest.MonkeyPatch.context() as patch:
+        use_catalogue(patch, *points, start=date(2024, 10, 1))
+        data = snapshot_v2.make_snapshot_v2(
+            mode="archive", dataset_kind="fixture", code_sha=SHA, generated_at=TARGET,
+            ensemble=ensemble, batch=batch,
+        )
+    return data, points
+
+
+def test_heat_sources_leave_the_ranking(regression, heated):
+    plain, batch = regression[0], regression[2]
+    data, points = heated
+    repeated = {r["id"] for r in data["heat_sources"]}
+    assert repeated == {
+        f["id"] for f in batch.fires
+        if any(haversine_km(f["lat"], f["lon"], *p) <= 0.4 for p in points)
+    }
+    assert len(repeated) >= 3
+    assert repeated.isdisjoint(f["id"] for f in data["fires"])
+    kept = 763 - len(repeated)
+    assert data["summary"]["heat_sources"] == len(repeated)
+    assert data["summary"]["detections"] == len(data["fires"]) == kept
+    assert sum(a["detection_count"] for a in data["areas"]) + data["unlocated"]["detection_count"] == kept
+    assert data["firms_counts"] == plain["firms_counts"]
+    assert sum(f["share"] for f in data["fires"]) == pytest.approx(1, abs=1e-5)
+    assert [a["share"] for a in data["areas"]] != [a["share"] for a in plain["areas"]]
+    rows = {f["id"]: f for f in plain["fires"]}
+    for r in data["heat_sources"]:
+        assert r == {key: rows[r["id"]][key] for key in r}
+    order = [(r["acquired_at"], r["id"]) for r in data["heat_sources"]]
+    assert order == sorted(order)
+    assert data["heat_source_check"] == {
+        "radius_km": 0.4, "min_dates": 5, "min_span_days": 21, "period_start": "2024-10-01",
+        "period_end": "2026-11-30", "product": "VIIRS_NOAA20_NRT", "reference_count": 100,
+        "points_sha256": sha256(snapshot_v2.canonical(sorted(set(points)))).hexdigest(),
+    }
+
+
+def check(**changes):
+    return lambda d: d["heat_source_check"].update(changes)
+
+
+def heat(**changes):
+    return lambda d: d["heat_sources"][0].update(changes)
+
+
+HEAT_BREAKS = [
+    ("without a check", lambda d: d.update(heat_source_check=None)),
+    ("check keys", check(extra=1)),
+    ("source rule", check(radius_km=0)),
+    ("source rule", check(radius_km=float("inf"))),
+    ("source rule", check(min_dates=0)),
+    ("Invalid count", check(min_span_days=-1)),
+    ("Invalid count", check(reference_count=1.5)),
+    ("source period", check(period_start="2024-11-14")),
+    ("source period", check(period_end="2024-09-30")),
+    ("source period", check(period_start="20241001")),
+    ("source product", check(product="VIIRS_SNPP_SP")),
+    ("source checksum", check(points_sha256="0")),
+    ("source list", lambda d: d.update(heat_sources=None)),
+    ("source keys", heat(share=0.0)),
+    ("fire ID", lambda d: d["heat_sources"][0].update(id=d["fires"][0]["id"])),
+    ("fire ID", lambda d: d["heat_sources"][1].update(id=d["heat_sources"][0]["id"])),
+    ("outside region", heat(lat=34.0)),
+    ("Invalid FRP", heat(frp_mw=-1)),
+    ("outside window", heat(acquired_at="2024-11-11T09:00:00Z")),
+    ("district", heat(country="")),
+    ("out of order", lambda d: d["heat_sources"].reverse()),
+    ("Summary", lambda d: d["summary"].update(heat_sources=0)),
+    ("Counts", lambda d: d["heat_sources"].pop() and d["summary"].update(
+        heat_sources=len(d["heat_sources"]))),
+]
+
+
+@pytest.mark.parametrize(("message", "change"), HEAT_BREAKS)
+def test_validator_rejects_one_broken_heat_field(message, change, heated):
+    data = copy.deepcopy(heated[0])
+    snapshot_v2.validate_snapshot_v2(data)
+    change(data)
+    try:
+        data["snapshot_id"] = snapshot_v2.snapshot_id(data)
+    except ValueError:
+        pass  # inf cannot be serialized
+    with pytest.raises(ValueError, match=message):
+        snapshot_v2.validate_snapshot_v2(data)
+
+
+@pytest.mark.parametrize("command", ["day", "latest"])
+def test_a_day_whose_only_supported_fire_is_a_source_is_none_near(command, monkeypatch, tmp_path):
+    providers = Providers(monkeypatch)
+    providers.rows_per_day = {date(2026, 12, d): 0 for d in (22, 23)}
+    args = ("day", "2026-10-01") if command == "day" else ("latest",)
+    name = "2026-10-01" if command == "day" else "latest"
+    assert run(tmp_path, *args) == 0
+    before = load(tmp_path, name)
+    assert before["status"] != "none_near" and before["summary"]["supported"] >= 1
+    use_catalogue(monkeypatch, *((f["lat"], f["lon"]) for f in before["fires"] if f["supported"]))
+    assert run(tmp_path, *args) == 0
+    after = load(tmp_path, name)
+    assert after["status"] == "none_near" and after["summary"]["supported"] == 0
+    # Both days' detections at that place go, the older one that no path passed too.
+    assert after["summary"]["heat_sources"] == before["summary"]["detections"] >= 1
+    if command == "day":
+        (entry,) = index(tmp_path)["days"]
+        assert entry["heat_sources"] == after["summary"]["heat_sources"]
+
+
+def test_resume_rebuilds_after_a_catalogue_change(monkeypatch, tmp_path, capsys):
+    Providers(monkeypatch)
+    args = ("range", "2026-10-01", "2026-10-01")
+    assert run(tmp_path, *args) == 0
+    for points in ([(30.0, 76.0)], [(30.0, 76.1)]):
+        use_catalogue(monkeypatch, *points)
+        capsys.readouterr()
+        assert run(tmp_path, *args) == 0
+        assert "rebuilding: the heat source check has changed" in capsys.readouterr().out
+        assert run(tmp_path, *args) == 0
+        assert "2026-10-01 kept" in capsys.readouterr().out
+    # A catalogue that no longer applies to the date.
+    use_catalogue(monkeypatch, start=date(2026, 11, 1))
+    assert run(tmp_path, *args) == 0
+    assert "the heat source check has changed" in capsys.readouterr().out
+    assert load(tmp_path, "2026-10-01")["heat_source_check"] is None
+
+
+def test_compare_keeps_all_detections(recorded, monkeypatch, capsys):
+    fire = next(iter(raw_fires()))
+    use_catalogue(monkeypatch, fire[:2], start=date(2024, 10, 1))
+    assert build_v2.main(["compare", "2024-11-13", "--fixture", str(recorded)]) == 0
+    assert json.loads(capsys.readouterr().out)["detections"] == 763

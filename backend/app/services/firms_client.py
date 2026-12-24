@@ -193,13 +193,25 @@ def fetch_range(start_date, end_date, product, *, deadline=None):
     _require_window_product(product)
     if end_date < start_date:
         raise ValueError("Range ends before it starts")
+    def bodies():
+        first = start_date
+        while first <= end_date:
+            days = min(_CHUNK_DAYS, (end_date - first).days + 1)
+            yield _get_area(product, first, days, deadline)
+            first += timedelta(days=days)
+
+    return parse_range(bodies(), start_date, end_date, product)
+
+
+def parse_range(bodies, start_date, end_date, product):
+    """Merge CSV bodies into one batch of whole UTC days; a repeated row counts once."""
+    _require_window_product(product)
+    if end_date < start_date:
+        raise ValueError("Range ends before it starts")
     start = datetime.combine(start_date, time.min, timezone.utc)
     end = datetime.combine(end_date, time.min, timezone.utc) + timedelta(days=1)
     counts, merged = FireCounts(), {}
-    first = start_date
-    while first <= end_date:
-        days = min(_CHUNK_DAYS, (end_date - first).days + 1)
-        body = _get_area(product, first, days, deadline)
+    for body in bodies:
         batch = _parse_csv(body, product, LIVE_BBOX, start, end, recent=False)
         counts.received += batch.counts.received
         counts.duplicate += batch.counts.duplicate
@@ -213,7 +225,6 @@ def fetch_range(start_date, end_date, product, *, deadline=None):
                 counts.duplicate += 1
             else:
                 counts.reject("conflicting_duplicate")
-        first += timedelta(days=days)
     if counts.invalid:
         raise ProviderError(_PROVIDER, "invalid_records", counts=counts)
     return FireBatch(product, LIVE_BBOX, start, end, list(merged.values()), counts)
