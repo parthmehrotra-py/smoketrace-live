@@ -22,6 +22,7 @@ from backend.app.snapshot_v2 import (
     MODEL_VERSION,
     SCHEMA_VERSION,
     canonical,
+    heat_check,
     make_snapshot_v2,
     model_inputs,
     validate_snapshot_v2,
@@ -196,6 +197,7 @@ def _entry(path, data, content):
     return {
         "date": path.stem, "target_at": data["target_at"], "status": data["status"],
         "supported": data["summary"]["supported"],
+        "heat_sources": data["summary"]["heat_sources"],
         "top_area": None if top is None else {"district": top["district"], "country": top["country"]},
         "models": data["wind_models"], "failures": data["wind_failures"],
         "complete": not data["wind_failures"], "product": data["fire_product"],
@@ -309,6 +311,8 @@ def rebuild_reason(path, target, inputs, now):
     product = inputs.product(target, "archive")
     if data["fire_product"] != product:
         return f"the fire product is now {product}"
+    if data["heat_source_check"] != heat_check(target):
+        return "the heat source check has changed"
     return None
 
 

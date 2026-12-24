@@ -10,17 +10,17 @@ import hashlib
 import json
 import math
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from .config import LIVE_BBOX, LIVE_TARGET, require_utc_hour
-from .models import influence, trajectory
+from .models import districts, heat_sources, influence, trajectory
 from .models.plume import haversine_km
 from .services import wind_grid
 from .services.firms_client import WINDOW_PRODUCTS
 from .snapshot import _between, _require, _utc, atomic_write, utc_text
 
 SCHEMA_VERSION = 2
-MODEL_VERSION = "trajectory-ensemble-2"
+MODEL_VERSION = "trajectory-ensemble-3"
 FIRST_TARGET = datetime(2020, 1, 1, tzinfo=timezone.utc)
 MODES = ("latest", "archive")
 DATASET_KINDS = ("observations", "fixture")
@@ -38,11 +38,16 @@ _TOP_KEYS = {
     "schema_version", "model_version", "code_sha", "mode", "dataset_kind", "target_at", "target", "generated_at",
     "status", "summary", "wind_models", "wind_failures", "mixing_height_filled", "fire_product",
     "firms_counts", "sources", "settings", "areas", "unlocated", "fires", "paths", "wind_field",
-    "snapshot_id",
+    "heat_source_check", "heat_sources", "snapshot_id",
 }
 _FIRE_KEYS = {
     "id", "lat", "lon", "frp_mw", "acquired_at", "district", "country", "share",
     "models_passing", "supported", "closest_km", "closest_lag_h",
+}
+_HEAT_KEYS = {"id", "lat", "lon", "frp_mw", "acquired_at", "district", "country"}
+_CHECK_KEYS = {
+    "radius_km", "min_dates", "min_span_days", "period_start", "period_end", "product",
+    "reference_count", "points_sha256",
 }
 _GROUP_KEYS = {
     "share", "detection_count", "supported_count", "models_agreeing", "top_fire_share", "sensitive",
@@ -102,6 +107,33 @@ def sources(models, product):
         "url": "https://www.geoboundaries.org/",
     })
     return listed
+
+
+def heat_check(target_at):
+    """What the file records about the heat source catalogue; None when it does not apply."""
+    catalogue = heat_sources.load()
+    if not catalogue.applies(target_at):
+        return None
+    return {
+        **heat_sources.RULE,
+        "period_start": catalogue.period_start.isoformat(),
+        "period_end": catalogue.period_end.isoformat(),
+        "product": catalogue.product, "reference_count": catalogue.reference_count,
+        "points_sha256": hashlib.sha256(canonical(catalogue.points)).hexdigest(),
+    }
+
+
+def _heat_row(fire):
+    country, name = districts.locate(fire["lat"], fire["lon"]) or (None, None)
+    return {
+        "id": fire["id"], "lat": _round(fire["lat"], _COORD), "lon": _round(fire["lon"], _COORD),
+        "frp_mw": _round(fire["frp"], _FRP), "acquired_at": fire["acquired_at"],
+        "district": name, "country": country,
+    }
+
+
+def _heat_order(row):
+    return row["acquired_at"], row["id"]
 
 
 def _fire_row(scored, fire):
@@ -184,8 +216,10 @@ def model_inputs(fires):
 def make_snapshot_v2(*, mode, dataset_kind, code_sha, generated_at, ensemble, batch):
     """batch is a FireBatch for the 48 h ending at the ensemble's target."""
     require_utc_hour(ensemble.target_at)
-    result = influence.score_fires(ensemble, model_inputs(batch.fires))
-    records = {f["id"]: f for f in batch.fires}
+    check = heat_check(ensemble.target_at)
+    kept, repeated = (batch.fires, []) if check is None else heat_sources.load().split(batch.fires)
+    result = influence.score_fires(ensemble, model_inputs(kept))
+    records = {f["id"]: f for f in kept}
     fires = sorted((_fire_row(s, records[s.id]) for s in result.fires), key=_fire_order)
     areas = sorted(
         ({"district": a.district[1], "country": a.district[0], **_group_row(a)} for a in result.areas),
@@ -201,7 +235,10 @@ def make_snapshot_v2(*, mode, dataset_kind, code_sha, generated_at, ensemble, ba
         "summary": {
             "detections": len(fires), "supported": sum(f["supported"] for f in fires),
             "near_paths": sum(bool(f["models_passing"]) for f in fires), "areas": len(areas),
+            "heat_sources": len(repeated),
         },
+        "heat_source_check": check,
+        "heat_sources": sorted(map(_heat_row, repeated), key=_heat_order),
         "wind_models": models, "wind_failures": dict(ensemble.failures),
         "mixing_height_filled": list(result.mixing_height_filled),
         "fire_product": batch.product,
@@ -262,23 +299,26 @@ def _check_models(data):
     raise ValueError("Invalid wind model set")
 
 
-def _check_fires(data, models, target):
+def _check_detection(row, target, ids):
+    """The fields a ranked fire and a repeated heat source share. ids holds those seen so far."""
     west, south, east, north = LIVE_BBOX
-    ids = set()
+    _require(isinstance(row["id"], str) and bool(row["id"]) and row["id"] not in ids,
+             "Invalid fire ID")
+    ids.add(row["id"])
+    _require(_between(row["lat"], south, north) and _between(row["lon"], west, east),
+             "Fire outside region")
+    _require(_between(row["frp_mw"], 0, math.inf), "Invalid FRP")
+    acquired = _utc(row["acquired_at"])
+    _require(target - timedelta(hours=_LOOKBACK_HOURS) < acquired <= target, "Fire outside window")
+    place = row["district"], row["country"]
+    _require(place == (None, None) or all(isinstance(v, str) and v for v in place),
+             "Invalid district")
+
+
+def _check_fires(data, models, target, ids):
     for fire in _list(data["fires"], "fire"):
         _keys(fire, _FIRE_KEYS, "fire")
-        _require(isinstance(fire["id"], str) and bool(fire["id"]) and fire["id"] not in ids,
-                 "Invalid fire ID")
-        ids.add(fire["id"])
-        _require(_between(fire["lat"], south, north) and _between(fire["lon"], west, east),
-                 "Fire outside region")
-        _require(_between(fire["frp_mw"], 0, math.inf), "Invalid FRP")
-        acquired = _utc(fire["acquired_at"])
-        _require(target - timedelta(hours=_LOOKBACK_HOURS) < acquired <= target,
-                 "Fire outside window")
-        place = fire["district"], fire["country"]
-        _require(place == (None, None) or all(isinstance(v, str) and v for v in place),
-                 "Invalid district")
+        _check_detection(fire, target, ids)
         _require(_between(fire["share"], 0, 1), "Invalid fire share")
         _subset(fire["models_passing"], models, "passing models")
         _require(type(fire["supported"]) is bool and fire["supported"] == (
@@ -291,6 +331,30 @@ def _check_fires(data, models, target):
                      "Invalid closest approach")
     order = [_fire_order(f) for f in data["fires"]]
     _require(order == sorted(order), "Fires out of rank order")
+
+
+def _check_heat_sources(data, target, ids):
+    check, rows = data["heat_source_check"], _list(data["heat_sources"], "heat source")
+    if check is None:
+        _require(not rows, "Heat sources without a check")
+        return
+    _keys(check, _CHECK_KEYS, "heat source check")
+    radius = check["radius_km"]
+    _require(_between(radius, 0, math.inf) and radius > 0 and _count(check["min_dates"]) > 0,
+             "Invalid heat source rule")
+    _count(check["min_span_days"])
+    _count(check["reference_count"])
+    first, last = (date.fromisoformat(check[k]) for k in ("period_start", "period_end"))
+    _require([first.isoformat(), last.isoformat()] == [check["period_start"], check["period_end"]]
+             and first <= last and first <= target.date(), "Invalid heat source period")
+    _require(check["product"] in WINDOW_PRODUCTS, "Invalid heat source product")
+    _require(bool(re.fullmatch(r"[0-9a-f]{64}", check["points_sha256"])),
+             "Invalid heat source checksum")
+    for row in rows:
+        _keys(row, _HEAT_KEYS, "heat source")
+        _check_detection(row, target, ids)
+    order = [_heat_order(row) for row in rows]
+    _require(order == sorted(order), "Heat sources out of order")
 
 
 def _check_group(row, members, models):
@@ -338,6 +402,7 @@ def _check_summary(data):
     expected = {
         "detections": len(fires), "supported": sum(f["supported"] for f in fires),
         "near_paths": sum(bool(f["models_passing"]) for f in fires), "areas": len(areas),
+        "heat_sources": len(data["heat_sources"]),
     }
     _keys(data["summary"], set(expected), "summary")
     _require(all(_count(data["summary"][k]) == v for k, v in expected.items()), "Summary mismatch")
@@ -360,7 +425,7 @@ def _check_summary(data):
     received, accepted, duplicate, excluded, invalid = (
         _count(counts[k]) for k in ("received", "accepted", "duplicate", "excluded", "invalid")
     )
-    _require(invalid == 0 and accepted == len(fires)
+    _require(invalid == 0 and accepted == len(fires) + len(data["heat_sources"])
              and received == accepted + duplicate + excluded, "Counts do not reconcile")
 
 
@@ -434,7 +499,9 @@ def validate_snapshot_v2(data):
         _require(data["mode"] != "latest" or product.endswith("_NRT"), "Latest needs recent data")
         _require(data["sources"] == sources(models, product), "Invalid sources")
         _require(data["settings"] == settings(), "Settings do not match this model")
-        _check_fires(data, models, target)
+        ids = set()
+        _check_fires(data, models, target, ids)
+        _check_heat_sources(data, target, ids)
         _check_areas(data, models)
         _check_summary(data)
         _check_paths(data, models)
