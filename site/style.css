@@ -110,9 +110,15 @@ li>button[aria-expanded="true"] b{color:var(--air)}
 .reading p{margin-bottom:12px;max-width:68ch}
 .reading ol,.reading ul{padding-left:20px;margin-bottom:12px}
 .reading li{margin-bottom:8px;max-width:66ch}
+.reading table{width:100%;max-width:68ch;border-collapse:collapse;margin-bottom:12px;font-size:14px}
+.reading caption{text-align:left;color:var(--soft);padding-bottom:8px}
+.reading th,.reading td{text-align:left;vertical-align:top;padding:8px 8px 8px 0;border-bottom:1px solid var(--rule)}
+.reading th{font-weight:600}
+.reading td span{white-space:nowrap}
 
 @media(max-width:860px){
   .app{display:block;padding-bottom:60px}
+  .reading td span{display:block}
   /* At the foot of the page, so the header stays uncrowded. */
   #theme{position:absolute;left:16px;bottom:8px}
   .app[data-view="method"]{padding-bottom:72px}

@@ -128,9 +128,26 @@
       <p>This is a screening rule. No site was individually confirmed, and it can wrongly drop some crop fires or miss some industrial sites.</p>
       <p>We tried the same rule on October and November 2025, where NASA labels fixed land sources. It found 234 of the 251 labelled detections (93%). Of the 385 it flagged, 234 carried that label (61%).</p>
     </section>
+    <section id="pm-check">
+      <h2>Check against measured PM2.5</h2>
+      <p>We compared the model's total influence each day with PM2.5 measured at 39 Delhi stations, from 3 October to 30 November in 2025 and in 2026. The rules were written down before any reading was opened for this check.</p>
+      <table>
+        <caption>Rank correlation with PM2.5. 1 is a perfect match in order, 0 is none. Brackets show the 95% interval.</caption>
+        <tr><td></td><th scope="col">2025, 53 days</th><th scope="col">2026, 46 days</th></tr>
+        <tr><th scope="row">This model</th><td>0.51 <span>[0.04, 0.67]</span></td><td>0.56 <span>[0.03, 0.78]</span></td></tr>
+        <tr><th scope="row">Total fire power</th><td>0.40 <span>[−0.20, 0.81]</span></td><td>0.63 <span>[0.01, 0.86]</span></td></tr>
+        <tr><th scope="row">Previous day's PM2.5</th><td>0.84 <span>[0.50, 0.93]</span></td><td>0.81 <span>[0.46, 0.89]</span></td></tr>
+      </table>
+      <ul>
+        <li>The model's influence and PM2.5 rose and fell together in both seasons, but the lower ends of both intervals are close to zero.</li>
+        <li>It was not shown to do better than total fire power.</li>
+        <li>It was not shown to add information beyond weather and the previous day's PM2.5 in both seasons. It did in 2026 only.</li>
+      </ul>
+      <p>Knowing the previous day's PM2.5 says much more about today's than this model does. A correlation does not show that smoke caused a reading.</p>
+    </section>
     <h2>Limits</h2>
     <ul>
-      <li>This model has not yet been checked against measured PM2.5.</li>
+      <li>The check against measured PM2.5 covers two seasons and does not show that the model beats simpler numbers.</li>
       <li>Satellites see fires only at the moments they pass over.</li>
       <li>Cloud hides fires.</li>
       <li>Path error is about 40 to 75 km at 250 km from Delhi, so a single field cannot be named.</li>

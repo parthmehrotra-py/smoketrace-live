@@ -1,0 +1,411 @@
+{
+ "bootstrap": {
+  "block_days": 7,
+  "interval": "95% percentile",
+  "resamples": 10000,
+  "seed": 20261224,
+  "sequence": "moving blocks over the linked days in date order, after dropped days are removed"
+ },
+ "checksums": {
+  "daily_csv_sha256": "4b6c0e7635c03ce09d95d256d4c1b9f14f80e0145710a2a629adb2dcd8609c14",
+  "manifest_sha256": "47200ff34c4af263fac221039d5946ee1c8daa60a7388c5f7839550775917d31",
+  "stations_sha256": "99eccb5db55d9f3e9083b1ef2d5bc118eca9448ebf3a75258a0f6ec39e7711e6"
+ },
+ "model_version": "trajectory-ensemble-3",
+ "pm25_time": "UTC hour in which the reported time falls; OpenAQ reports period end",
+ "protocol": "evaluation/PROTOCOL_V2.md",
+ "seasons": {
+  "2025": {
+   "coverage": {
+    "dropped_days": {
+     "pm25": 3,
+     "previous_pm25": 3
+    },
+    "fire_detections": 14396,
+    "heat_source_detections": 385,
+    "heat_source_points": 359,
+    "linked_days": 53,
+    "pm25_files": 2411,
+    "pm25_files_missing": 7,
+    "pm25_readings_rejected": 1542,
+    "season_days": 59,
+    "station_days_needed": 48,
+    "station_valid_days": {
+     "10484": 54,
+     "10485": 54,
+     "10486": 54,
+     "10488": 50,
+     "10831": 55,
+     "11603": 40,
+     "11607": 51,
+     "17": 55,
+     "235": 52,
+     "50": 49,
+     "5404": 51,
+     "5541": 53,
+     "5570": 53,
+     "5586": 53,
+     "5610": 53,
+     "5613": 54,
+     "5622": 54,
+     "5626": 54,
+     "5627": 54,
+     "5630": 56,
+     "5634": 52,
+     "5650": 55,
+     "6356": 54,
+     "6358": 50,
+     "6359": 54,
+     "6929": 56,
+     "6931": 54,
+     "6932": 54,
+     "6934": 56,
+     "6938": 54,
+     "6957": 55,
+     "6960": 54,
+     "8235": 55,
+     "8239": 49,
+     "8365": 55,
+     "8472": 57,
+     "8475": 55,
+     "8915": 54,
+     "8917": 54
+    },
+    "stations_listed": 39,
+    "stations_valid": 38,
+    "stations_with_readings": 39,
+    "wind_model_failures": {}
+   },
+   "sensitivity_spearman": {
+    "era5_only": {
+     "estimate": 0.449282,
+     "high": 0.651592,
+     "low": -0.014169,
+     "undefined_resamples": 0
+    },
+    "gfs_only": {
+     "estimate": 0.499436,
+     "high": 0.686764,
+     "low": 0.041868,
+     "undefined_resamples": 0
+    },
+    "hours_1": {
+     "estimate": 0.498549,
+     "high": 0.659467,
+     "low": 0.033714,
+     "undefined_resamples": 0
+    },
+    "hours_6": {
+     "estimate": 0.524512,
+     "high": 0.679537,
+     "low": 0.080207,
+     "undefined_resamples": 0
+    },
+    "icon_only": {
+     "estimate": 0.463716,
+     "high": 0.641284,
+     "low": 0.010363,
+     "undefined_resamples": 0
+    },
+    "spread_15pct": {
+     "estimate": 0.516046,
+     "high": 0.677861,
+     "low": 0.046847,
+     "undefined_resamples": 0
+    },
+    "spread_5pct": {
+     "estimate": 0.490808,
+     "high": 0.631035,
+     "low": 0.023326,
+     "undefined_resamples": 0
+    }
+   },
+   "test1_spearman": {
+    "fire_count": {
+     "estimate": 0.425303,
+     "high": 0.812789,
+     "low": -0.171833,
+     "undefined_resamples": 0
+    },
+    "previous_pm25": {
+     "estimate": 0.837365,
+     "high": 0.92612,
+     "low": 0.496662,
+     "undefined_resamples": 0
+    },
+    "stagnation": {
+     "estimate": 0.157716,
+     "high": 0.519565,
+     "low": -0.409676,
+     "undefined_resamples": 0
+    },
+    "total_frp": {
+     "estimate": 0.401951,
+     "high": 0.812907,
+     "low": -0.200504,
+     "undefined_resamples": 0
+    },
+    "v1_total": {
+     "estimate": 0.345186,
+     "high": 0.617212,
+     "low": -0.207863,
+     "undefined_resamples": 0
+    },
+    "v2_influence": {
+     "estimate": 0.511611,
+     "high": 0.672534,
+     "low": 0.037473,
+     "undefined_resamples": 0
+    }
+   },
+   "test2_v2_minus_total_frp": {
+    "estimate": 0.10966,
+    "high": 0.569049,
+    "low": -0.498586,
+    "undefined_resamples": 0
+   },
+   "test3_partial_v2": {
+    "estimate": 0.226537,
+    "high": 0.488355,
+    "low": -0.201963,
+    "undefined_resamples": 0
+   },
+   "top_area_same": {
+    "era5_only": {
+     "days": 53,
+     "same": 42,
+     "share": 0.792453
+    },
+    "gfs_only": {
+     "days": 53,
+     "same": 34,
+     "share": 0.641509
+    },
+    "hours_1": {
+     "days": 44,
+     "same": 38,
+     "share": 0.863636
+    },
+    "hours_6": {
+     "days": 46,
+     "same": 35,
+     "share": 0.76087
+    },
+    "icon_only": {
+     "days": 53,
+     "same": 32,
+     "share": 0.603774
+    },
+    "spread_15pct": {
+     "days": 46,
+     "same": 38,
+     "share": 0.826087
+    },
+    "spread_5pct": {
+     "days": 44,
+     "same": 35,
+     "share": 0.795455
+    }
+   }
+  },
+  "2026": {
+   "coverage": {
+    "dropped_days": {
+     "pm25": 5,
+     "pm25+previous_pm25": 2,
+     "previous_pm25": 6
+    },
+    "fire_detections": 14243,
+    "heat_source_detections": 428,
+    "heat_source_points": 409,
+    "linked_days": 46,
+    "pm25_files": 2281,
+    "pm25_files_missing": 137,
+    "pm25_readings_rejected": 0,
+    "season_days": 59,
+    "station_days_needed": 48,
+    "station_valid_days": {
+     "10484": 52,
+     "10485": 52,
+     "10486": 51,
+     "10488": 49,
+     "10831": 51,
+     "11603": 47,
+     "11607": 35,
+     "17": 48,
+     "235": 51,
+     "50": 50,
+     "5404": 48,
+     "5541": 52,
+     "5570": 50,
+     "5586": 51,
+     "5610": 51,
+     "5613": 35,
+     "5622": 43,
+     "5626": 52,
+     "5627": 51,
+     "5630": 49,
+     "5634": 51,
+     "5650": 50,
+     "6356": 52,
+     "6358": 48,
+     "6359": 47,
+     "6929": 50,
+     "6931": 52,
+     "6932": 51,
+     "6934": 52,
+     "6938": 47,
+     "6957": 44,
+     "6960": 50,
+     "8235": 48,
+     "8239": 52,
+     "8365": 51,
+     "8472": 52,
+     "8475": 49,
+     "8915": 51,
+     "8917": 51
+    },
+    "stations_listed": 39,
+    "stations_valid": 32,
+    "stations_with_readings": 39,
+    "wind_model_failures": {}
+   },
+   "sensitivity_spearman": {
+    "era5_only": {
+     "estimate": 0.573358,
+     "high": 0.770165,
+     "low": 0.056366,
+     "undefined_resamples": 0
+    },
+    "gfs_only": {
+     "estimate": 0.496022,
+     "high": 0.754792,
+     "low": 0.019483,
+     "undefined_resamples": 0
+    },
+    "hours_1": {
+     "estimate": 0.569288,
+     "high": 0.785328,
+     "low": 0.024295,
+     "undefined_resamples": 0
+    },
+    "hours_6": {
+     "estimate": 0.579648,
+     "high": 0.792916,
+     "low": 0.039417,
+     "undefined_resamples": 0
+    },
+    "icon_only": {
+     "estimate": 0.595683,
+     "high": 0.808583,
+     "low": 0.003286,
+     "undefined_resamples": 0
+    },
+    "spread_15pct": {
+     "estimate": 0.567561,
+     "high": 0.785094,
+     "low": 0.018678,
+     "undefined_resamples": 0
+    },
+    "spread_5pct": {
+     "estimate": 0.565957,
+     "high": 0.798699,
+     "low": 0.050181,
+     "undefined_resamples": 0
+    }
+   },
+   "test1_spearman": {
+    "fire_count": {
+     "estimate": 0.586759,
+     "high": 0.86598,
+     "low": -0.03859,
+     "undefined_resamples": 0
+    },
+    "previous_pm25": {
+     "estimate": 0.813013,
+     "high": 0.891327,
+     "low": 0.462221,
+     "undefined_resamples": 0
+    },
+    "stagnation": {
+     "estimate": 0.298551,
+     "high": 0.578409,
+     "low": -0.144073,
+     "undefined_resamples": 0
+    },
+    "total_frp": {
+     "estimate": 0.629849,
+     "high": 0.858364,
+     "low": 0.012299,
+     "undefined_resamples": 0
+    },
+    "v1_total": {
+     "estimate": 0.623435,
+     "high": 0.830647,
+     "low": 0.005029,
+     "undefined_resamples": 0
+    },
+    "v2_influence": {
+     "estimate": 0.563367,
+     "high": 0.783551,
+     "low": 0.033425,
+     "undefined_resamples": 0
+    }
+   },
+   "test2_v2_minus_total_frp": {
+    "estimate": -0.066482,
+    "high": 0.526442,
+    "low": -0.507972,
+    "undefined_resamples": 0
+   },
+   "test3_partial_v2": {
+    "estimate": 0.309678,
+    "high": 0.656176,
+    "low": 0.146193,
+    "undefined_resamples": 0
+   },
+   "top_area_same": {
+    "era5_only": {
+     "days": 46,
+     "same": 34,
+     "share": 0.73913
+    },
+    "gfs_only": {
+     "days": 46,
+     "same": 32,
+     "share": 0.695652
+    },
+    "hours_1": {
+     "days": 39,
+     "same": 36,
+     "share": 0.923077
+    },
+    "hours_6": {
+     "days": 39,
+     "same": 32,
+     "share": 0.820513
+    },
+    "icon_only": {
+     "days": 46,
+     "same": 30,
+     "share": 0.652174
+    },
+    "spread_15pct": {
+     "days": 39,
+     "same": 33,
+     "share": 0.846154
+    },
+    "spread_5pct": {
+     "days": 36,
+     "same": 30,
+     "share": 0.833333
+    }
+   }
+  }
+ },
+ "wording": {
+  "test1": "v2 rises and falls with PM2.5",
+  "test2": "not shown: v2 does better than total FRP",
+  "test3": "not shown: v2 adds information beyond weather and the day before"
+ }
+}

@@ -243,7 +243,9 @@ def test_default_day_and_its_words(page, site):
     page.get_by_role("link", name="How it works").click()
     expect(page.get_by_role("heading", level=1)).to_have_text("How it works")
     expect(page.locator("#method")).to_contain_text("Debdut Pal, Data & Modeling lead")
-    assert not BANNED.search(page.locator("body").inner_text())
+    # The one permitted use of "caused" says what a correlation does not show.
+    text = page.locator("body").inner_text().replace("does not show that smoke caused a reading", "")
+    assert not BANNED.search(text)
     assert page.request.get(site.base + "data/research.json").ok
 
 
@@ -271,7 +273,7 @@ def test_repeated_heat_sources_are_shown_apart(page, site):
     expect(page.locator("#heat-method")).to_contain_text("No site was individually confirmed")
     expect(page.locator("#heat-method")).to_contain_text("It found 234 of the 251 labelled detections (93%)")
     expect(page.locator("#heat-method blockquote")).to_have_count(0)
-    assert not BANNED.search(page.locator("body").inner_text())
+    assert not BANNED.search(page.locator("body").inner_text().replace("smoke caused a reading", ""))
 
 
 def test_files_without_the_heat_screen_say_nothing_about_it(page, site):
@@ -530,6 +532,17 @@ def test_dark_theme_text_contrast(page, site):
     page.get_by_role("link", name="How it works").click()
     expect(page.locator("#method")).to_be_visible()
     page.wait_for_timeout(300)
+
+
+def test_the_pm25_check_table_fits_a_phone(page, site):
+    page.set_viewport_size({"width": 375, "height": 740})
+    site.open(page, "#method")
+    section = page.locator("#pm-check")
+    expect(section.get_by_role("heading")).to_have_text("Check against measured PM2.5")
+    expect(section.get_by_role("row", name="Total fire power")).to_contain_text("[\u22120.20, 0.81]")
+    box = section.locator("table").bounding_box()
+    assert box["x"] >= 0 and box["x"] + box["width"] <= 375
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def test_a_missing_model_is_named(page, site):

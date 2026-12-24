@@ -8,6 +8,19 @@
 | Current stage | Stage 5 local release is ready for approval. GitHub publication and production verification are pending. |
 | Security | Tracked key default removed from the current tree. Original Git history still contains the revoked credential. The replacement was passed only to the verification process and the temporary handoff file was cleared. |
 
+## V2 evaluation, Stage E evidence · 2026-12-24
+
+Scope: [SPEC_V2.md](SPEC_V2.md) Stage E, PM2.5 check. Status: complete and awaiting owner review.
+
+- **Rules first.** [PROTOCOL_V2.md](../evaluation/PROTOCOL_V2.md) was committed and pushed (97afd5e) before any PM2.5 value was read.
+- **Result.** [RESULTS_V2.md](../evaluation/RESULTS_V2.md). v2 influence rises and falls with Delhi PM2.5 in both seasons (0.512 and 0.563, lower limits 0.037 and 0.033). Not shown to beat total FRP, or to add information beyond weather and the day before in both seasons.
+- **Review.** An independent rebuild matched on all 99 days. One finding, how archive time stamps are read, changes no outcome and is reported beside the original numbers.
+- **No key needed.** PM2.5 came from the OpenAQ public archive.
+- **Open:** HYSPLIT, the IITM series and a 0.5° wind grid.
+- **Dark theme** added to the site. It follows the system until the visitor chooses. A stored choice may flash briefly in Firefox.
+
+**Next task after owner review:** Stage F, release. Publishing needs owner approval.
+
 ## V2 website, Stage D evidence · 2026-12-24
 
 Scope: [SPEC_V2.md](SPEC_V2.md) Stage D, plus the approved heat source rule. Status: complete and awaiting owner review. Nothing is published.
@@ -20,8 +33,6 @@ Scope: [SPEC_V2.md](SPEC_V2.md) Stage D, plus the approved heat source rule. Sta
 - **Slider.** 4x CPU throttle, 40 moves, hardware GPU: median 20 to 27 ms, maximum 34 ms. Software rendering misses the 50 ms target (median 62 to 83 ms), as did one run on a busy machine. Not measured on a phone.
 - **Not checked:** a physical phone, Firefox, Safari, a screen reader, and `latest.json` from a real run.
 - **Before publishing:** review how India's external boundary appears, and switch the Pages workflow from v1 to v2 (Stage F).
-
-**Next task after owner review:** Stage E, the PM2.5 check. It needs a free OpenAQ key.
 
 ## V2 model, Stage C evidence · 2026-12-24
 
