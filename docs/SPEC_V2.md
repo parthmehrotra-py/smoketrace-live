@@ -1,6 +1,6 @@
 # SmokeTrace v2 specification
 
-Status: **draft 2 for owner approval**, 24 December 2026. Draft 2 replaces the single-model wind ensemble after it failed an accuracy check. No application code has changed. The interactive design mockup is [design/mockup.html](design/mockup.html).
+Status: **approved; Stages A to E built**. Draft 2 is dated 24 December 2026. Draft 2 replaces the single-model wind ensemble after it failed an accuracy check. The interactive design mockup is [design/mockup.html](design/mockup.html).
 
 ## 1. Goal
 

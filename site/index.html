@@ -73,6 +73,7 @@
     <div id="finding" aria-live="polite">
       <h1 id="title">Loading</h1>
       <p id="lede"></p>
+      <p id="outside" hidden></p>
       <p id="spread" hidden></p>
       <p id="fragile" hidden></p>
       <p id="way-out" hidden><a id="way-link" href="#"></a></p>
@@ -96,7 +97,8 @@
           <ul class="small scroll" id="heat-list" tabindex="0" aria-label="Detections left out as repeated heat sources"></ul>
         </details>
       </div>
-      <p class="small">Ordered by model agreement, then modelled influence. This shows which fires the air could have passed. It does not measure how much smoke reached Delhi.</p>
+      <p class="small" id="none-passed" hidden></p>
+      <p class="small" id="order-rule">Ordered by model agreement, then modelled influence. This shows which fires the air could have passed. It does not measure how much smoke reached Delhi.</p>
       <details>
         <summary>About this data</summary>
         <ul id="facts" class="small"></ul>
@@ -130,7 +132,7 @@
     </section>
     <section id="pm-check">
       <h2>Check against measured PM2.5</h2>
-      <p>We compared the model's total influence each day with PM2.5 measured at 39 Delhi stations, from 3 October to 30 November in 2025 and in 2026. The rules were written down before any reading was opened for this check.</p>
+      <p>We compared the model's total influence each day with PM2.5 measured at Delhi stations, from 3 October to 30 November in 2025 and in 2026. 39 stations were listed; 38 had enough data in 2025 and 32 in 2026. The rules were written down before any reading was opened for this check.</p>
       <table>
         <caption>Rank correlation with PM2.5. 1 is a perfect match in order, 0 is none. Brackets show the 95% interval.</caption>
         <tr><td></td><th scope="col">2025, 53 days</th><th scope="col">2026, 46 days</th></tr>
@@ -154,12 +156,15 @@
       <li>Fire radiative power stands in for emissions. It is not a measurement of them.</li>
       <li>Vertical motion, chemistry, deposition and terrain are left out.</li>
       <li>No other pollution sources are included.</li>
+      <li>Fires are searched only between 73.5-79&deg;E and 27-33&deg;N, while air paths can run further.</li>
+      <li>A path stops where it leaves the wind grid (72-80&deg;E, 26-34&deg;N), so some paths are shorter than 48 hours.</li>
     </ul>
     <h2>The earlier version</h2>
     <p>The first version ranked detections with a single wind reading and a score out of 100. Its exploratory check used one PM2.5 station, ITO in New Delhi. The <a href="./data/research.json">results of that check</a> are for version 1, not for the model on this site.</p>
     <h2>Sources and licences</h2>
     <ul>
       <li>Fire detections: <a href="https://firms.modaps.eosdis.nasa.gov/">NASA LANCE FIRMS</a>, VIIRS NOAA-20.</li>
+      <li>PM2.5 for the check above: the <a href="https://docs.openaq.org/aws/about">OpenAQ public archive</a>, from stations run by the Central Pollution Control Board (CPCB), the Delhi Pollution Control Committee (DPCC), the India Meteorological Department (IMD) and the Indian Institute of Tropical Meteorology (IITM). Reuse terms are set by each provider, so station readings and daily values are not published.</li>
       <li>Weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</li>
       <li>Contains modified Copernicus Climate Change Service information (<a href="https://doi.org/10.24381/cds.adbb2d47">ERA5</a>).</li>
       <li>District boundaries from <a href="https://www.geoboundaries.org/">geoBoundaries</a>. India: <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. Pakistan: public domain. They are used only to group detections and imply no position on any border.</li>

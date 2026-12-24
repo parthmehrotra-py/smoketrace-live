@@ -1,5 +1,7 @@
 # SmokeTrace Live V2 architecture
 
+> This document describes version 1. For the current model and page, see [SPEC_V2.md](SPEC_V2.md).
+
 ## 1. Verified baseline
 
 The dedicated workspace started empty. The named upstream was cloned here and a local V2 branch created at the upstream main tip. The exact commit and offline observations are in PROGRESS.md. The clone contains 19 tracked files. There is no tracked test suite, workflow, license file, PM2.5 series, historical fire CSV or static snapshot. The README credits Team Codevaders. Retain Debdut Pal (Data & Modeling lead), Parth Mehrotra (Backend & API Integration) and Sayan Biswas (Frontend & UI). Confirm redistribution rights with owners before public V2 release.

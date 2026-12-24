@@ -1,215 +1,146 @@
 # SmokeTrace
 
-**Physics-informed ranking of potential smoke sources for a Delhi receptor.**
+Where did Delhi's air come from, and which detected fires could it have passed on the way?
 
-**Team Codevaders**
+SmokeTrace started as a three-person hackathon project by Team Codevaders. Version 2 is Parth Mehrotra's continuation. The first version is described [at the end](#version-1-hackathon).
 
-AI First Hackathon, Summer School '26 — Track: AI for Bharat: Governance & Social Impact
+## What version 2 does
 
----
+It traces the air arriving in Delhi back 48 hours and compares those paths with satellite fire detections. It then lists the districts whose fires the weather models agree the air passed. It does not show that any fire caused the pollution measured in Delhi, and it does not estimate pollution levels.
 
-## The Problem
+The page in `site/` shows:
 
-Every winter, large-scale crop residue burning across Punjab and Haryana sends smoke into Delhi-NCR, making it one of the most polluted regions on Earth for weeks at a time. Existing tools like SAFAR or Bhuvan only tell you "a fire occurred here." No system tells you which specific field is responsible for a given pollution spike, so enforcement stays reactive and symbolic instead of targeted.
+- **Season:** built days from October and November 2026, with a map, a 48-hour slider and the fire areas.
+- **Latest:** the same view for a current file. Latest is not automated yet.
+- **How it works:** method, the PM2.5 check, limits, sources and credits.
 
----
+## How the 54 paths work
 
-## What SmokeTrace Does
+- Three weather models, two heights, three changes of direction (30 degrees left, none, 30 degrees right) and three speeds (0.7, 1 and 1.3 times) give 54 paths.
+- Each path steps back from Delhi in 15 minute steps. It stops early if it leaves the wind grid.
+- Each fire is compared with where the air was at the time of the detection, allowing 3 hours either side.
+- A path passes a fire when it comes within 20 km, or within 20% of the distance travelled if that is more.
+- A detection is "supported" when paths from at least two weather models pass it.
+- Influence is a relative score used to order fires and areas. It uses fire radiative power, distance from the paths and mixing height. It is not an amount of smoke.
 
-SmokeTrace ranks detections by how plausibly smoke could reach Delhi under a simplified wind and dispersion model. Scores are relative to the batch.
+The full description is in [docs/SPEC_V2.md](docs/SPEC_V2.md).
 
----
+## Check against measured PM2.5
 
-## AI / Model Architecture
+Daily total influence was compared with the median PM2.5 of Delhi stations for 3 October to 30 November, under [rules fixed in advance](evaluation/PROTOCOL_V2.md). Spearman rank correlation with 95% intervals:
 
-The core of SmokeTrace is a **physics-informed Gaussian plume dispersion model**, not a machine-learned classifier. This was a deliberate choice: it's explainable, verifiable, and doesn't require a labeled training set that doesn't exist for this problem.
+| Number | 2025, 53 days | 2026, 46 days |
+|---|---|---|
+| This model | 0.51 [0.04, 0.67] | 0.56 [0.03, 0.78] |
+| Total fire power | 0.40 [-0.20, 0.81] | 0.63 [0.01, 0.86] |
+| Previous day's PM2.5 | 0.84 [0.50, 0.93] | 0.81 [0.46, 0.89] |
 
-### Pipeline
+- The model and PM2.5 rose and fell together in both seasons, but the lower ends of both intervals are close to zero.
+- It was not shown to do better than total fire power.
+- It was not shown to add information beyond weather and the previous day's PM2.5 in both seasons. It did in 2026 only.
+- The previous day's PM2.5 predicts much better than this model.
+- A correlation does not show that smoke caused a reading.
 
-1. **Load** the six bundled synthetic detections for local Replay. The V2 adapters separately read recent or standard archive VIIRS detections.
+39 stations were listed; 38 had enough data in 2025 and 32 in 2026. Full results are in [evaluation/RESULTS_V2.md](evaluation/RESULTS_V2.md).
 
-2. **Select** the fixed synthetic wind or interpolate wind (10 m u/v components) from bundled ERA5 for the target time and location.
+## Run it locally
 
-3. For each candidate fire, **run a forward Gaussian plume simulation** using standard Pasquill-Gifford dispersion coefficients, treating the fire's FRP (Fire Radiative Power) as a proxy for emission rate.
-
-4. **Score** each candidate on three components:
-
-   - **Wind alignment** – does the wind blow from the source toward the target spike?
-   - **Concentration** – how strong would this fire's plume be at the target's distance and crosswind offset?
-   - **Time consistency** – does the travel time implied by wind speed and distance match the actual gap between fire detection and the observed spike?
-
-5. **Rank** candidates by relative plausibility and return the top matches with supporting data (distance, wind alignment score, concentration, expected vs. actual time gap).
-
-> Local Replay mode is explicit. The API returns `replay_synthetic` for fully synthetic inputs or `replay_synthetic_fires_era5_wind` for synthetic fires with historical ERA5 wind.
-
-This means every score SmokeTrace produces can be explained in plain terms:
-
-> "This fire is 290 km away, the wind was blowing directly toward Delhi at the right time, and the plume's simulated concentration at Delhi's location was high."
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|------------|
-| Backend | FastAPI (Python) — stateless, no database |
-| Dispersion model | Pure-Python Gaussian plume implementation (Pasquill-Gifford) |
-| Frontend | Static HTML/CSS/JS, Leaflet (via CDN, no build step) |
-| Fire data | Bundled synthetic detections for Replay, NASA FIRMS VIIRS via the V2 adapters |
-| Wind data | Bundled ERA5 or synthetic wind for Replay, Open-Meteo 10 m modelled wind via the V2 adapter |
-| Geospatial | Haversine distance, bearing calculations (no PostGIS dependency) |
-
-> **Why no database/Docker/PostGIS?**
-
-For a 48-hour build, doing the geospatial math directly in Python against live/bundled data gets full attribution logic working with zero infrastructure setup, letting the team focus entirely on the model and UI instead of environment configuration.
-
----
-
-## Local Setup
-
-No Docker, no PostGIS, no Node build step.
-
-### Backend
-
-```bash
-cd backend
-python -m venv venv
-
-# Windows
-venv\Scripts\activate
-
-# macOS/Linux
-source venv/bin/activate
-
-pip install -r requirements.txt
-```
-
-Local Replay works without credentials. Revoke and replace the FIRMS key exposed in the original Git history before making a FIRMS request. Pass the replacement via `FIRMS_MAP_KEY` in the environment or a future GitHub Actions secret. The adapters do not load `.env` files automatically.
-
-Run the backend:
-
-```bash
-uvicorn app.main:app --reload --port 8000
-```
-
-Backend runs at:
-
-```
-http://localhost:8000
-```
-
-Verify with:
-
-```bash
-curl http://localhost:8000/health
-curl http://localhost:8000/api/demo-case
-curl "http://localhost:8000/api/demo-case?wind_source=era5"
-```
-
----
-
-### Frontend
-
-No build step — it's static HTML/CSS/JS.
-
-```bash
-cd frontend
-
-python -m http.server 5173 --bind 127.0.0.1
-```
-
-Open:
-
-```
-http://localhost:5173
-```
-
-- `index.html` — Landing page
-- `app.html` — Map dashboard
-
----
-
-### Running a Local Replay
-
-```bash
-curl -X POST http://localhost:8000/api/attribute \
-  -H "Content-Type: application/json" \
-  -d '{
-        "target_lat":28.6139,
-        "target_lon":77.2090,
-        "target_time_hours":81
-      }'
-```
-
-`target_time_hours` is hours elapsed since the reference timestamp `2024-11-01T00:00:00Z` (matches the bundled ERA5 file's date range).
-
-### Verifying the V2 adapters
-
-From the repository root:
+Python 3.13 is used by the workflows. Run all commands from the repository root.
 
 ```sh
-python -m pip install -r backend/requirements.txt -r requirements-dev.txt
+python -m http.server 5173 --bind 127.0.0.1 --directory site
+```
+
+Open <http://127.0.0.1:5173/>. The page reads the files in `site/data/v2/`. It needs no key and no backend. The background map tiles and terrain load from the internet.
+
+## Run the tests
+
+```sh
+python -m pip install -r backend/requirements.txt -r requirements-dev.txt -r requirements-browser.txt
+python -m playwright install chromium
 python -m pytest -q -m "not live"
-python -m ruff check backend tests
+python -m ruff check backend scripts tests
 ```
 
-After the owner confirms key rotation, make the new key available as `FIRMS_MAP_KEY` in the process environment and set `SMOKETRACE_LIVE_OPT_IN=1`. Run `python -m pytest -q -s -m live tests/test_live_opt_in.py`. Check that the test ran. The adapters are standalone. The local API uses offline Replay.
+The one test marked `live` contacts external providers and is left out above.
 
----
+## Build days
 
-## V2 static site
-
-Start a static server from the repository root with `python -m http.server 5173 --bind 127.0.0.1`. Open [the V2 site](http://127.0.0.1:5173/site/) or [the bundled Replay](http://127.0.0.1:5173/site/#replay). Replay works without FastAPI or a FIRMS key. Live needs a valid `site/data/latest.json` from the snapshot builder.
-
-To verify the browser flows, install `requirements-browser.txt`, run `python -m playwright install chromium`, then run `python -m pytest -q tests/browser tests/test_replay.py`.
-
-The [Pages release runbook](docs/PAGES_RELEASE.md) covers the clean-history export, staging tests, publication settings and recovery.
-
-## Snapshot builder
-
-Run from the repository root. These examples work offline:
+`scripts/build_v2.py` writes to `site/data/v2/` unless `--output` is given. It records the current Git commit in each file, so it needs a Git checkout.
 
 ```sh
-python -m scripts.build_snapshot --mode live --fixture tests/fixtures/live_ok --at 2024-11-04T09:00:00Z --output .tmp/stage2/latest.json
-python -m scripts.build_snapshot --validate .tmp/stage2/latest.json
-python -m scripts.build_snapshot --mode replay --wind-source era5 --output .tmp/stage2/replay.json
+python -m scripts.build_v2 day 2026-11-16
+python -m scripts.build_v2 range 2026-10-01 2026-11-30
+python -m scripts.build_v2 latest
+python -m scripts.build_v2 validate site/data/v2/2026-11-16.json
 ```
 
-For approved real ingestion, `python -m scripts.build_snapshot --mode live` uses the current UTC hour and the environment key. Its default output is `site/data/latest.json`. The builder validates the complete file before atomically replacing the previous snapshot. Fixture output stays outside the site tree.
+- `day` always rebuilds that day. `range` keeps files that are still valid, unless `--force` is given.
+- `--hour` sets the target hour in UTC (default 9).
+- `day`, `range` and `latest` fetch fires from NASA FIRMS and wind from Open-Meteo. They need a FIRMS map key in the `FIRMS_MAP_KEY` environment variable. It is read from the environment only; `.env` files are not loaded. Do not put it in code.
 
-For a recoverable run, add `--run-id RUN_ID --output FRESH_DIRECTORY/latest.json --previous PRIOR_DIRECTORY`. Use `--bootstrap` in place of `--previous` only when establishing the first verified publication. The previous directory is read-only and contains `health.json` and any last successful `latest.json`. Exit 0 indicates a fresh snapshot. Exit 3 indicates a handled failure with a staged health file and any last good snapshot preserved byte for byte. Exit 1 means the caller must discard the staged directory. The public deployment workflow is separate.
+This example uses recorded test inputs, with no key and no network:
 
-## Historical evaluation
+```sh
+python -m scripts.build_v2 day 2024-11-13 --fixture tests/fixtures/snapshot_v2 --wind tests/fixtures/wind_grid --output .tmp/v2-example
+```
 
-The [evaluation protocol](evaluation/PROTOCOL.md) records the proposed ground-station study and remaining coverage checks. Run the deterministic synthetic fixture with `python -m scripts.backtest --manifest evaluation/episodes.json --verify-inputs --output .tmp/eval-a`. Its daily table and correlations exercise the software.
+To repeat the PM2.5 check, see "Reproduce" in [RESULTS_V2.md](evaluation/RESULTS_V2.md#reproduce).
 
-## Key Endpoints
+## Data sources and credits
 
-| Endpoint | Purpose |
-|----------|---------|
-| `GET /health` | Backend liveness check |
-| `POST /api/attribute` | Run the plume model for a given target latitude, longitude, and time, then return ranked candidate sources |
-| `GET /api/demo-case` | Bundled Delhi / Nov-2024 Replay with optional `wind_source=era5` |
+- Fire detections: [NASA LANCE FIRMS](https://firms.modaps.eosdis.nasa.gov/), VIIRS NOAA-20.
+- Weather data by [Open-Meteo.com](https://open-meteo.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Contains modified Copernicus Climate Change Service information ([ERA5](https://doi.org/10.24381/cds.adbb2d47)).
+- District boundaries from [geoBoundaries](https://www.geoboundaries.org/). See [sources and licences](backend/app/data/DISTRICTS.md).
+- Map data from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), with [OpenMapTiles](https://openmaptiles.org/) served by [OpenFreeMap](https://openfreemap.org/).
+- [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) from the AWS open data registry.
+- [MapLibre GL JS](site/vendor/maplibre/LICENSE.txt) and the [Anek Latin font](site/vendor/anek/LICENSE.txt), under their own licences.
+- PM2.5: the [OpenAQ public archive](https://docs.openaq.org/aws/about), from stations run by the Central Pollution Control Board (CPCB), the Delhi Pollution Control Committee (DPCC), the India Meteorological Department (IMD) and the Indian Institute of Tropical Meteorology (IITM). Reuse terms are set by each provider, so station readings and daily values are not published.
 
----
+## Limits
 
+- Fires are searched only between 73.5-79°E and 27-33°N, while air paths can run further. Fires outside that area are missed.
+- A path stops where it leaves the wind grid (72-80°E, 26-34°N), so some paths are shorter than 48 hours.
+- Satellites see fires only at the moments they pass over, and cloud hides fires.
+- Path error is about 40 to 75 km at 250 km from Delhi, so a single field cannot be named.
+- Fire radiative power stands in for emissions. It is not a measurement of them.
+- Vertical motion, chemistry, deposition, terrain and other pollution sources are left out.
+- Repeated heat sources are removed by a screening rule. No site was individually confirmed.
 
-## Feasibility and Known Limitations
+## Licence
 
-- All data sources (FIRMS, ERA5) are public and free, making this a near-term deployable tool rather than a speculative concept.
-
-- ERA5's ~0.25° grid resolution captures regional wind direction reliably but cannot pinpoint individual fields with high precision.
-
-- Overlapping fires can produce similar patterns. The score compares candidates within one batch.
-
-- No crop-mask filtering yet, so some detected hotspots may not be agricultural burns specifically.
-
----
+This repository has no LICENSE file, and no licence has been granted to reuse its code. Third-party data and libraries keep their own terms.
 
 ## Team
 
-| Member | Role |
-|--------|------|
+| Member | Role in the hackathon build |
+|---|---|
 | **Debdut Pal** | Lead, Data & Modeling |
 | **Parth Mehrotra** | Backend & API Integration |
 | **Sayan Biswas** | Frontend & UI |
+
+[Original repository](https://github.com/parthmehrotra-py/SMOKETRACE)
+
+---
+
+## Version 1 (hackathon)
+
+AI First Hackathon, Summer School '26. Track: AI for Bharat, Governance & Social Impact.
+
+Crop residue burning in Punjab and Haryana can send smoke into Delhi in winter. Version 1 ranked fire detections by how plausibly their smoke could reach Delhi, using a Gaussian plume model (Pasquill-Gifford coefficients, fire radiative power standing in for emission rate) and one wind reading. Each detection got a relative plausibility score out of 100 from wind alignment, concentration and time consistency. It is not a machine-learned model. Its code and test fixtures are kept for comparison. Its exploratory PM2.5 check used one station: [evaluation/RESULTS.md](evaluation/RESULTS.md).
+
+It has a local FastAPI backend and its own page in `frontend/`. To run its offline Replay, which uses six synthetic detections:
+
+```sh
+python -m pip install -r backend/requirements.txt
+python -m uvicorn app.main:app --port 8000 --app-dir backend
+```
+
+In a second terminal:
+
+```sh
+python -m http.server 5173 --bind 127.0.0.1 --directory frontend
+```
+
+Open <http://127.0.0.1:5173/app.html>.

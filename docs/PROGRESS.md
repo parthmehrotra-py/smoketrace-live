@@ -3,9 +3,9 @@
 | Item | Recorded state |
 |---|---|
 | Repository | https://github.com/parthmehrotra-py/SMOKETRACE cloned into the initially empty dedicated workspace. The enclosing unrelated Git tree was excluded. |
-| Baseline | origin/main and local main at 8971365ccb6cf360531cabed502758660beb5f4f, “Update README.md”. The local working branch starts at the same commit. |
+| Baseline | origin/main and local main at 8971365ccb6cf360531cabed502758660beb5f4f, “Update README.md”. |
 | Approval | The owner approved the Stage 4 empirical run and requested Stage 5 preparation and testing. Publication requires a separate approval. |
-| Current stage | Stage 5 local release is ready for approval. GitHub publication and production verification are pending. |
+| Current stage | V2 Stage E (evaluation) is done. Stage F (release) is next. Publication requires separate approval. |
 | Security | Tracked key default removed from the current tree. Original Git history still contains the revoked credential. The replacement was passed only to the verification process and the temporary handoff file was cleared. |
 
 ## V2 evaluation, Stage E evidence · 2026-12-24

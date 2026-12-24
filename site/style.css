@@ -75,7 +75,7 @@ select{flex:1;padding:0 4px;font-size:15px;font-stretch:90%}
 .k-wind{width:24px;height:1px;background:var(--wind-key)}
 
 #lede{margin-top:16px;color:var(--soft)}
-#spread,#fragile,#way-out{margin-top:12px}
+#outside,#spread,#fragile,#way-out{margin-top:12px}
 #way-out a{display:inline-block;padding:12px 0}
 #results{margin-top:28px}
 #results>p,#results>details{margin-top:16px}

@@ -376,7 +376,7 @@ def test_latest_shows_its_age(page, site, hour, age):
 
 @pytest.mark.parametrize(("status", "title"), [
     ("disagree", "The weather models disagree on which fires Delhi's air passed"),
-    ("none_near", "No detected fires near the paths Delhi's air took"),
+    ("none_near", "No detected fires near the paths inside the area searched"),
 ])
 def test_findings_without_agreement(page, site, status, title):
     models = [] if status == "none_near" else ["era5"]
@@ -389,6 +389,11 @@ def test_findings_without_agreement(page, site, status, title):
     expect(page.locator("#agreed")).to_be_hidden()
     expect(page.locator("#others")).to_be_visible(visible=status == "disagree")
     expect(page.locator("#lede")).to_contain_text("0 of 1 fire detection in")
+    none = status == "none_near"
+    expect(page.locator("#order-rule")).to_be_visible(visible=not none)
+    expect(page.locator("#none-passed")).to_be_visible(visible=none)
+    if none:
+        expect(page.locator("#none-passed")).to_have_text("Detections no path passed: 1.")
 
 
 @pytest.mark.parametrize(("listed", "status", "sentence"), [
@@ -725,3 +730,22 @@ def test_the_built_season_day_from_the_repository(page, site):
     _drawn(page)
     page.locator("#areas button").first.click()
     expect(page.locator(".panel li")).to_have_count(data["areas"][0]["supported_count"])
+
+
+def test_path_time_outside_the_fire_area_is_noted(page, site):
+    """11 October has a note. 16 November, under a tenth outside, has none. Both are repository files."""
+    content = {date: (ROOT / f"site/data/v2/{date}.json").read_bytes() for date in ("2026-10-11", "2026-11-16")}
+    site.days = content
+    site.index = {"schema_version": 2, "default_date": "2026-10-11",
+                  "days": [_entry(json.loads(body), body) for body in content.values()]}
+    site.open(page)
+    _title(page, "No detected fires near the paths inside the area searched")
+    note = page.locator("#outside")
+    expect(note).to_have_text(
+        "Fires were searched only between 73.5-79\u00b0E and 27-33\u00b0N. 74% of the modelled path time fell "
+        "outside that area, so fires there would be missed.")
+    page.get_by_label("Date").select_option("2026-11-16")
+    expect(page.locator("#lede")).to_contain_text("16 November")
+    expect(note).to_be_hidden()
+    page.get_by_label("Date").select_option("2026-10-11")
+    expect(note).to_be_visible()

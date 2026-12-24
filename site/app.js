@@ -5,6 +5,10 @@ const el = (id) => document.getElementById(id);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MODEL_NAMES = { era5: "ERA5", gfs: "GFS", icon: "ICON", ecmwf: "ECMWF" };
 const STALE_HOURS = 6;
+// The box fires are fetched in (LIVE_BBOX in backend/app/config.py) and the hours each path is traced.
+const FIRE_AREA = { west: 73.5, south: 27, east: 79, north: 33 };
+const PATH_HOURS = 48;
+const OUTSIDE_SHARE_SHOWN = 0.1;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
 const format = (options) => {
@@ -193,13 +197,29 @@ function spreadNote(data, agreed) {
     : `${start} The ${agreed.length} listed below are the areas at least two models agree on, and hold ${share} of the modelled influence.`;
 }
 
+// Path points are hourly [lat, lon], counted back from arrival. A missing hour means the path was cut off.
+function outsideNote(data) {
+  let missed = 0;
+  for (const { points } of data.paths) {
+    for (let hour = 1; hour <= PATH_HOURS; hour++) {
+      const [lat, lon] = points[hour] ?? [];
+      if (!(lat >= FIRE_AREA.south && lat <= FIRE_AREA.north && lon >= FIRE_AREA.west && lon <= FIRE_AREA.east)) missed++;
+    }
+  }
+  const share = missed / (data.paths.length * PATH_HOURS);
+  if (!(share >= OUTSIDE_SHARE_SHOWN)) return "";
+  const { west, south, east, north } = FIRE_AREA;
+  return `Fires were searched only between ${west}-${east}\u00b0E and ${south}-${north}\u00b0N. `
+    + `${percent(share)} of the modelled path time fell outside that area, so fires there would be missed.`;
+}
+
 function finding(data) {
   const at = new Date(data.target_at);
   const agreed = data.areas.filter((a) => a.models_agreeing.length >= 2);
   const named = agreed.slice(0, 3);
   const title = data.status === "agree" && named.length
     ? `Air reaching Delhi passed near fires in ${join(named.map(areaName))}`
-    : data.status === "none_near" ? "No detected fires near the paths Delhi's air took"
+    : data.status === "none_near" ? "No detected fires near the paths inside the area searched"
       : "The weather models disagree on which fires Delhi's air passed";
   const missing = Object.keys(data.wind_failures);
   const { supported, detections } = data.summary;
@@ -208,7 +228,7 @@ function finding(data) {
     + `Models used: ${names(data.wind_models)}.${missing.length ? ` Missing: ${names(missing)}.` : ""}`;
   const fragile = data.status === "agree" ? named.filter((a) => a.sensitive).map(areaName) : [];
   return {
-    title, lede, spread: spreadNote(data, agreed),
+    title, lede, outside: outsideNote(data), spread: spreadNote(data, agreed),
     fragile: fragile.length
       ? `${join(fragile)} ${fragile.length === 1 ? "depends" : "each depend"} on a single detection for ${fragile.length === 1 ? "its" : "their"} place in the list.`
       : "",
@@ -295,6 +315,12 @@ function results(data) {
   el("unpassed").textContent = rest.length
     ? `No path passed the ${plural(unpassed, "detection")} in ${plural(rest.length, "other district")}.` : "";
 
+  // With no fire near a path there is no order to explain, and the list that holds the count above is hidden.
+  const none = data.status === "none_near";
+  el("order-rule").hidden = none;
+  el("none-passed").hidden = !(none && data.summary.detections);
+  el("none-passed").textContent = `Detections no path passed: ${count(data.summary.detections)}.`;
+
   const facts = [
     `Fire product: ${data.fire_product}.`,
     `File built ${istStamp(new Date(data.generated_at))} IST.`,
@@ -328,6 +354,8 @@ function render(data) {
   const text = finding(data);
   el("title").textContent = text.title;
   el("lede").textContent = text.lede;
+  el("outside").textContent = text.outside;
+  el("outside").hidden = !text.outside;
   el("spread").textContent = text.spread;
   el("spread").hidden = !text.spread;
   el("fragile").textContent = text.fragile;
@@ -347,7 +375,7 @@ function clear(title, lede = "", link) {
   open = null;
   el("title").textContent = title;
   el("lede").textContent = lede;
-  el("spread").hidden = el("fragile").hidden = true;
+  el("outside").hidden = el("spread").hidden = el("fragile").hidden = true;
   el("way-out").hidden = !link;
   if (link) {
     el("way-link").href = link.href;

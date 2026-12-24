@@ -34,6 +34,11 @@ Spearman correlation with the Delhi PM2.5 value, with 95% intervals.
 
 2025 used 53 of 59 days and 38 of 39 stations. 2026 used 46 of 59 days and 32 stations. The archive has network-wide gaps in 2026, the longest from 23 to 27 October. No weather model was missing. Heat sources removed: 385 of 14,396 detections in 2025 and 428 of 14,243 in 2026.
 
+## Limits of the fire inputs
+
+- Fires are searched only between 73.5-79°E and 27-33°N, while air paths can run further. Fires outside that area are missed.
+- A path stops where it leaves the wind grid (72-80°E, 26-34°N), so some paths are shorter than 48 hours.
+
 ## Time stamps: found after the results were seen
 
 OpenAQ's general rule is that a time stamp marks the end of a period. The script puts each reading in the hour its stamp falls in, so a reading ending exactly on the hour counts in the next hour. A reviewer moved every stamp back by one second and recalculated:
@@ -81,4 +86,4 @@ python -m scripts.evaluate_v2 fetch --fires <folder of saved FIRMS CSV files>
 python -m scripts.evaluate_v2 run --output .tmp/eval-v2/out
 ```
 
-Fires need a FIRMS key to download. PM2.5 comes from the [OpenAQ public archive](https://docs.openaq.org/aws/about) without a key. Station readings and daily values are not published, because reuse terms are set by each provider.
+Fires need a FIRMS key to download. The folder must hold CSV files named `VIIRS_NOAA20_SP_2025-MM-DD_N.csv` and `VIIRS_NOAA20_NRT_2026-MM-DD_N.csv`, where `MM` is 10 or 11 and `N` is any number. PM2.5 comes from the [OpenAQ public archive](https://docs.openaq.org/aws/about) without a key. Station readings and daily values are not published, because reuse terms are set by each provider.
