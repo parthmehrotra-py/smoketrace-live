@@ -1,22 +1,39 @@
 // Draws one validated snapshot: paths, fires and wind. All values come from the file.
 // Three layers: a MapLibre basemap, canvases for the data, and a second MapLibre map holding only
 // labels. A slider step then redraws one canvas and never repaints the basemap.
-const AIR = "#1d4f6e", FIRE = "#c62a12", OTHER = "#8d8279", INK = "#17232b";
+// Every colour the map and canvases use. The page's own colours are in style.css.
+const THEMES = {
+  light: {
+    land: "#e9ebea", wood: "#dbe2dc", urban: "#dcdedf", water: "#bfd2dc", river: "#a9c4d2", road: "#ffffff",
+    state: "#8c989f", nation: "#74828a", shadow: "#7b8890", highlight: "#ffffff", accent: "#9aa5ab",
+    stateName: "#5f6d76", placeName: "#51606a", halo: "#f3f5f4",
+    air: "#1d4f6e", fire: "#c62a12", other: "#8d8279", ink: "#17232b", delhiRing: "#ffffff",
+    ring: "#ffffff", head: "#ffffff", spread: [0.013, 0.026], wind: "rgba(70,105,126,.34)",
+  },
+  dark: {
+    land: "#1b2226", wood: "#1d2826", urban: "#232b30", water: "#22384a", river: "#2c4a5e", road: "#323d44",
+    state: "#5d6a72", nation: "#7d8b94", shadow: "#0d1215", highlight: "#39454c", accent: "#0f1518",
+    stateName: "#aab6be", placeName: "#aab6be", halo: "#161c20",
+    air: "#7db4d6", fire: "#f0604a", other: "#9d948c", ink: "#e4e9ec", delhiRing: "#161c20",
+    ring: "#1b2226", head: "#1b2226", spread: [0.045, 0.09], tint: 0.4, wind: "rgba(150,185,205,.22)",
+  },
+};
 const DELHI = [77.209, 28.6139];
 const GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
 const OSM = { type: "vector", url: "https://tiles.openfreemap.org/planet" };
-const TEXT = ["Noto Sans Regular"], HALO = { "text-halo-color": "#f3f5f4", "text-halo-width": 1.6 };
+const TEXT = ["Noto Sans Regular"];
 const NAME = ["coalesce", ["get", "name_en"], ["get", "name:en"], ["get", "name:latin"], ""];
 
 const lonLat = ([lat, lon]) => [lon, lat];
 const base = (id, type, layer, paint, more = {}) => ({ id, type, source: "osm", "source-layer": layer, paint, ...more });
 const cls = (...names) => ["match", ["get", "class"], names, true, false];
 
-function style() {
+function style(c) {
   const undisputed = (level) => ["all", ["==", ["get", "admin_level"], level],
     ["!=", ["get", "disputed"], 1], ["!=", ["get", "maritime"], 1]];
   return {
     version: 8,
+    transition: { duration: 0 },
     sources: {
       osm: OSM,
       dem: {
@@ -26,69 +43,72 @@ function style() {
       },
     },
     layers: [
-      { id: "bg", type: "background", paint: { "background-color": "#e9ebea" } },
-      base("wood", "fill", "landcover", { "fill-color": "#dbe2dc", "fill-opacity": 0.7 }, { filter: cls("wood") }),
-      base("urban", "fill", "landuse", { "fill-color": "#dcdedf" }, { filter: cls("residential") }),
+      { id: "bg", type: "background", paint: { "background-color": c.land } },
+      base("wood", "fill", "landcover", { "fill-color": c.wood, "fill-opacity": 0.7 }, { filter: cls("wood") }),
+      base("urban", "fill", "landuse", { "fill-color": c.urban }, { filter: cls("residential") }),
       { id: "relief", type: "hillshade", source: "dem", paint: {
-        "hillshade-exaggeration": 0.38, "hillshade-shadow-color": "#7b8890",
-        "hillshade-highlight-color": "#ffffff", "hillshade-accent-color": "#9aa5ab",
+        "hillshade-exaggeration": 0.38, "hillshade-shadow-color": c.shadow,
+        "hillshade-highlight-color": c.highlight, "hillshade-accent-color": c.accent,
       } },
-      base("water", "fill", "water", { "fill-color": "#bfd2dc" }),
+      base("water", "fill", "water", { "fill-color": c.water }),
       base("river", "line", "waterway", {
-        "line-color": "#a9c4d2", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.8, 9, 2],
+        "line-color": c.river, "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.8, 9, 2],
       }, { filter: cls("river", "canal") }),
       base("road", "line", "transportation", {
-        "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.8, 10, 3],
+        "line-color": c.road, "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.8, 10, 3],
       }, { filter: cls("motorway", "trunk") }),
-      base("state", "line", "boundary", { "line-color": "#8c989f", "line-width": 1, "line-dasharray": [4, 2] },
+      base("state", "line", "boundary", { "line-color": c.state, "line-width": 1, "line-dasharray": [4, 2] },
         { filter: undisputed(4) }),
-      base("nation", "line", "boundary", { "line-color": "#74828a", "line-width": 1.4 },
+      base("nation", "line", "boundary", { "line-color": c.nation, "line-width": 1.4 },
         { filter: [...undisputed(2), ["!", ["has", "claimed_by"]]] }),
     ],
   };
 }
 
-function labelStyle() {
+function labelStyle(c) {
+  const halo = { "text-halo-color": c.halo, "text-halo-width": 1.6 };
   return {
     version: 8,
+    transition: { duration: 0 },
     glyphs: GLYPHS,
     sources: { osm: OSM, delhi: { type: "geojson", data: { type: "Point", coordinates: DELHI } } },
     layers: [
-      base("state-name", "symbol", "place", { "text-color": "#5f6d76", ...HALO }, {
+      base("state-name", "symbol", "place", { "text-color": c.stateName, ...halo }, {
         filter: cls("state"), maxzoom: 8,
         layout: { "text-field": NAME, "text-font": TEXT, "text-size": 14, "text-letter-spacing": 0.12 },
       }),
-      base("places", "symbol", "place", { "text-color": "#51606a", ...HALO }, {
+      base("places", "symbol", "place", { "text-color": c.placeName, ...halo }, {
         minzoom: 6, filter: ["all", cls("city", "town"), ["!", ["in", NAME, ["literal", ["Delhi", "New Delhi"]]]]],
         layout: { "text-field": NAME, "text-font": TEXT, "text-size": 12 },
       }),
       { id: "delhi-point", type: "circle", source: "delhi", paint: {
-        "circle-radius": 7, "circle-color": INK, "circle-stroke-color": "#ffffff", "circle-stroke-width": 2,
+        "circle-radius": 7, "circle-color": c.ink, "circle-stroke-color": c.delhiRing, "circle-stroke-width": 2,
       } },
       { id: "delhi-name", type: "symbol", source: "delhi", layout: {
         "text-field": "Delhi", "text-font": ["Noto Sans Bold"], "text-size": 20, "text-anchor": "left",
         "text-offset": [0.7, 0], "text-allow-overlap": true,
-      }, paint: { "text-color": INK, ...HALO, "text-halo-width": 2 } },
+      }, paint: { "text-color": c.ink, ...halo, "text-halo-width": 2 } },
     ],
   };
 }
 
-export function createMap(container, air, canvas, labels, note) {
+export function createMap(container, air, canvas, labels, note, dark) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let map, over, data = null, hours = 24, selected = new Set();
+  let colour = THEMES[dark ? "dark" : "light"];
 
   const say = (text) => { note.textContent = text; note.hidden = false; };
   try {
     const gl = window.maplibregl;
     gl.setWorkerUrl(new URL("./vendor/maplibre/maplibre-gl-csp-worker.js", import.meta.url).href);
     map = new gl.Map({
-      container, style: style(), attributionControl: false, dragRotate: false, pitchWithRotate: false,
+      container, style: style(colour), attributionControl: false, dragRotate: false, pitchWithRotate: false,
       touchPitch: false, fadeDuration: 0, maxZoom: 11, maxBounds: [[71.5, 26], [81, 32.6]],
       bounds: [[74, 28], [78.1, 31.75]], cooperativeGestures: matchMedia("(pointer: coarse)").matches,
     });
     map.touchZoomRotate.disableRotation();
     over = new gl.Map({
-      container: labels, style: labelStyle(), interactive: false, attributionControl: false, fadeDuration: 0,
+      container: labels, style: labelStyle(colour), interactive: false, attributionControl: false, fadeDuration: 0,
       center: map.getCenter(), zoom: map.getZoom(),
     });
     map.addControl(new gl.NavigationControl({ showCompass: false }), "top-right");
@@ -97,10 +117,11 @@ export function createMap(container, air, canvas, labels, note) {
   } catch {
     container.replaceChildren();
     say("The map could not start in this browser. The date, finding, time and list still work.");
-    return { show() {}, setTime() {}, select() {} };
+    return { show() {}, setTime() {}, select() {}, theme() {} };
   }
 
   const ink = air.getContext("2d");
+  const mask = document.createElement("canvas"), shade = mask.getContext("2d");
 
   // Wind lines: a drawing of the file's wind field, moving for a few seconds after a change.
   const pen = canvas.getContext("2d");
@@ -195,19 +216,56 @@ export function createMap(container, air, canvas, labels, note) {
   function size() {
     fit(air, ink);
     ({ width, height } = fit(canvas, pen));
-    pen.strokeStyle = "rgba(70,105,126,.34)";
+    pen.strokeStyle = colour.wind;
     pen.lineWidth = 1;
     particles = Array.from({ length: Math.min(1000, (width * height) / 700) | 0 }, born);
     draw();
     wind();
   }
 
-  function trace(points) {
+  function trace(points, context = ink) {
     points.forEach((point, i) => {
       const { x, y } = map.project(lonLat(point));
-      if (i) ink.lineTo(x, y);
-      else ink.moveTo(x, y);
+      if (i) context.lineTo(x, y);
+      else context.moveTo(x, y);
     });
+  }
+
+  // The range of possible paths: every path, wide and faint, so that overlaps darken. Where the theme
+  // has a tint, the strokes only build up coverage on a second canvas, which is then filled with one
+  // colour. Stacking very faint strokes directly would round to other hues on a dark map.
+  function band(slices, zoom) {
+    const wide = Math.min(40, 8 * 2 ** ((zoom - 5) * 0.77));
+    const target = colour.tint ? shade : ink;
+    if (colour.tint) {
+      mask.width = air.width;
+      mask.height = air.height;
+      shade.setTransform(ink.getTransform());
+      shade.lineCap = shade.lineJoin = "round";
+    }
+    target.strokeStyle = colour.air;
+    for (const [spread, alpha] of [[1.6, colour.spread[0]], [0.8, colour.spread[1]]]) {
+      target.lineWidth = wide * spread;
+      target.globalAlpha = alpha;
+      for (const { points } of slices) {
+        if (points.length < 2) continue;
+        target.beginPath();
+        trace(points, target);
+        target.stroke();
+      }
+    }
+    // A hidden map has no size, and an empty canvas cannot be drawn.
+    if (!colour.tint || !mask.width || !mask.height) return;
+    shade.resetTransform();
+    shade.globalCompositeOperation = "source-in";
+    shade.globalAlpha = 1;
+    shade.fillStyle = colour.air;
+    shade.fillRect(0, 0, mask.width, mask.height);
+    ink.save();
+    ink.resetTransform();
+    ink.globalAlpha = colour.tint;
+    ink.drawImage(mask, 0, 0);
+    ink.restore();
   }
 
   function circle(x, y, radius) {
@@ -238,24 +296,12 @@ export function createMap(container, air, canvas, labels, note) {
     const slices = data.paths.map((p) => ({ central: p.central, points: p.points.slice(0, hours + 1), path: p }));
     ink.lineCap = ink.lineJoin = "round";
 
-    // The range of possible paths: every path, wide and faint, so that overlaps darken.
-    const wide = Math.min(40, 8 * 2 ** ((zoom - 5) * 0.77));
-    ink.strokeStyle = AIR;
-    for (const [spread, alpha] of [[1.6, 0.013], [0.8, 0.026]]) {
-      ink.lineWidth = wide * spread;
-      ink.globalAlpha = alpha;
-      for (const { points } of slices) {
-        if (points.length < 2) continue;
-        ink.beginPath();
-        trace(points);
-        ink.stroke();
-      }
-    }
+    band(slices, zoom);
 
     // Repeated heat sources are left out of the fires: hollow squares that the time never lights.
     const side = 7 * scale;
     ink.globalAlpha = 1;
-    ink.strokeStyle = OTHER;
+    ink.strokeStyle = colour.other;
     ink.lineWidth = 1.2;
     for (const source of data.heat_sources ?? []) {
       const { x, y } = map.project([source.lon, source.lat]);
@@ -272,12 +318,12 @@ export function createMap(container, air, canvas, labels, note) {
       ink.fillStyle = colour;
       ink.fill();
     };
-    batch(fires.filter((f) => !near(f)), 2, OTHER, 0.8);
+    batch(fires.filter((f) => !near(f)), 2, colour.other, 0.8);
     ink.globalAlpha = 1;
-    for (const f of fires) if (!near(f) && f.sel) dot(f.x, f.y, 4, OTHER, INK, 1.5);
+    for (const f of fires) if (!near(f) && f.sel) dot(f.x, f.y, 4, colour.other, colour.ink, 1.5);
 
     ink.globalAlpha = 1;
-    ink.strokeStyle = AIR;
+    ink.strokeStyle = colour.air;
     ink.lineWidth = 2.4;
     for (const { central, points } of slices) {
       if (!central || points.length < 2) continue;
@@ -286,18 +332,18 @@ export function createMap(container, air, canvas, labels, note) {
       ink.stroke();
     }
 
-    batch(fires.filter((f) => near(f) && !lit(f)), 3, FIRE, 0.4);
+    batch(fires.filter((f) => near(f) && !lit(f)), 3, colour.fire, 0.4);
     ink.globalAlpha = 0.95;
     for (const f of fires) {
       if (near(f) && lit(f)) {
-        dot(f.x, f.y, (3.4 + 0.8 * Math.sqrt(f.fire.frp_mw)) * scale, FIRE, f.sel ? INK : "#ffffff", f.sel ? 2 : 1);
+        dot(f.x, f.y, (3.4 + 0.8 * Math.sqrt(f.fire.frp_mw)) * scale, colour.fire, f.sel ? colour.ink : colour.ring, f.sel ? 2 : 1);
       }
     }
     ink.globalAlpha = 1;
     for (const { central, path } of slices) {
       if (!central || hours >= path.points.length) continue;
       const { x, y } = map.project(lonLat(path.points[hours]));
-      dot(x, y, 6, "#ffffff", AIR, 2.4);
+      dot(x, y, 6, colour.head, colour.air, 2.4);
     }
   }
 
@@ -308,6 +354,19 @@ export function createMap(container, air, canvas, labels, note) {
     for (const fire of data.fires) if (fire.supported) bounds.extend([fire.lon, fire.lat]);
     map.fitBounds(bounds, { padding: Math.min(48, container.clientWidth / 10), animate: false });
   }
+
+  // A style takes paint changes only once loaded. A theme chosen before that is applied on load.
+  const loaded = new Set();
+  function paint(target, { layers }) {
+    if (!loaded.has(target)) return;
+    for (const layer of layers) {
+      for (const [property, value] of Object.entries(layer.paint)) {
+        if (property.endsWith("color")) target.setPaintProperty(layer.id, property, value);
+      }
+    }
+  }
+  const repaint = () => { paint(map, style(colour)); paint(over, labelStyle(colour)); };
+  for (const target of [map, over]) target.on("style.load", () => { loaded.add(target); repaint(); });
 
   const complain = () => say("Some of the background map could not load. Paths, fires and the list still work.");
   map.on("error", complain);
@@ -325,5 +384,13 @@ export function createMap(container, air, canvas, labels, note) {
     show(snapshot) { data = snapshot; selected = new Set(); frameData(); draw(); wind(); },
     setTime(value) { hours = value; draw(); wind(); },
     select(ids) { selected = ids; draw(); },
+    theme(isDark) {
+      colour = THEMES[isDark ? "dark" : "light"];
+      repaint();
+      pen.strokeStyle = colour.wind;
+      pen.clearRect(0, 0, width, height);
+      draw();
+      wind();
+    },
   };
 }

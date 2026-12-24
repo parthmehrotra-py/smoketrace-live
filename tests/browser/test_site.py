@@ -431,6 +431,107 @@ def test_legend_dominant_detection_and_no_season_warning_on_latest(page, site):
     expect(page.locator("#facts")).not_to_contain_text("A later rebuild")
 
 
+def _background(page):
+    return page.evaluate("getComputedStyle(document.body).backgroundColor")
+
+
+LIGHT, DARK = "rgb(255, 255, 255)", "rgb(22, 28, 32)"
+
+
+def test_theme_follows_the_system_until_chosen(page, site):
+    page.emulate_media(color_scheme="dark")
+    site.open(page)
+    _title(page, AGREE)
+    assert _background(page) == DARK
+    expect(page.locator("#theme")).to_have_text("Light theme")
+    page.emulate_media(color_scheme="light")
+    expect(page.locator("#theme")).to_have_text("Dark theme")
+    assert _background(page) == LIGHT
+
+
+def test_chosen_theme_persists_and_is_set_before_the_first_paint(page, context, site):
+    page.emulate_media(color_scheme="light")
+    site.open(page)
+    page.get_by_role("button", name="Dark theme").click()
+    assert _background(page) == DARK
+    expect(page.get_by_role("button", name="Light theme")).to_be_focused()
+    context.add_init_script(
+        "requestAnimationFrame(() => { window.firstTheme = document.documentElement.dataset.theme || 'none'; })")
+
+    def slow(route):
+        page.wait_for_timeout(400)
+        route.continue_()
+
+    context.route("**/smoketrace/app.js", slow)
+    page.reload()
+    _title(page, AGREE)
+    assert page.evaluate("window.firstTheme") == "dark"
+    assert _background(page) == DARK
+    page.get_by_role("button", name="Light theme").click()
+    page.reload()
+    assert _background(page) == LIGHT
+
+
+def test_theme_works_when_storage_is_blocked(page, site):
+    page.add_init_script("""Object.defineProperty(window, 'localStorage',
+        { get() { throw new DOMException('blocked', 'SecurityError'); } });""")
+    page.emulate_media(color_scheme="light")
+    site.open(page)
+    _title(page, AGREE)
+    page.get_by_role("button", name="Dark theme").click()
+    assert _background(page) == DARK
+    page.get_by_role("button", name="Light theme").click()
+    assert _background(page) == LIGHT
+
+
+def test_switching_theme_keeps_the_view_and_fetches_no_data(page, site):
+    page.emulate_media(color_scheme="light", reduced_motion="reduce")
+    site.season([snapshot(), snapshot("2026-11-07")], default="2026-11-07")
+    site.open(page, "#day/2026-11-08")
+    _drawn(page)
+    _area(page, "Hisar").click()
+    page.locator("#slider").focus()
+    page.keyboard.press("ArrowRight")
+    page.locator(".maplibregl-canvas").first.focus()
+    page.keyboard.press("ArrowLeft")
+    page.wait_for_timeout(800)
+    paths = "document.querySelector('#air').toDataURL()"
+    before = page.evaluate(paths)
+    fetched = []
+    page.on("request", lambda r: fetched.append(r.url) if "/data/" in r.url else None)
+    page.get_by_role("button", name="Dark theme").click()
+    assert page.evaluate(paths) != before
+    expect(page.locator("#date")).to_have_value("2026-11-08")
+    expect(page.locator("#slider")).to_have_value("-29")
+    expect(_area(page, "Hisar")).to_have_attribute("aria-expanded", "true")
+    page.get_by_role("button", name="Light theme").click()
+    # The same pixels again: the map position, hour and selection did not move.
+    assert page.evaluate(paths) == before
+    assert not fetched
+
+
+def test_dark_theme_text_contrast(page, site):
+    page.emulate_media(color_scheme="dark")
+    site.open(page)
+    _title(page, AGREE)
+    low = page.evaluate(r"""(selectors) => {
+        const rgb = c => c.match(/[\d.]+/g).slice(0, 4).map(Number);
+        const light = c => { const [r, g, b] = rgb(c).slice(0, 3).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+            return .2126 * r + .7152 * g + .0722 * b; };
+        const behind = e => { for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor;
+            if ((rgb(c)[3] ?? 1) > 0) return c; } };
+        return selectors.map(s => { const e = document.querySelector(s);
+            const [a, b] = [light(getComputedStyle(e).color), light(behind(e))].sort((x, y) => y - x);
+            return [s, (a + .05) / (b + .05)]; }).filter(([, ratio]) => ratio < 4.5);
+    }""", ["#title", "#lede", "#list-rule", "nav a:not([aria-current])", "nav a[aria-current]", "#theme", "#play",
+           "#date", "#areas b", "#areas span", "#areas .share", ".ticks span", ".key li"])
+    assert low == []
+    # A hidden map has no size. Drawing it must not fail.
+    page.get_by_role("link", name="How it works").click()
+    expect(page.locator("#method")).to_be_visible()
+    page.wait_for_timeout(300)
+
+
 def test_a_missing_model_is_named(page, site):
     site.season([snapshot(wind_models=["gfs", "icon"], wind_failures={"ecmwf": "http_503"},
                           areas=[_group("Hisar", "IND", ["gfs", "icon"], 1.0)],

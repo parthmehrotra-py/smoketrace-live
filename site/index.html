@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/; connect-src 'self' https://tiles.openfreemap.org https://s3.amazonaws.com/elevation-tiles-prod/; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="Where did Delhi's air come from, and which detected fires could it have passed on the way?">
@@ -11,7 +12,8 @@
   <link rel="stylesheet" href="./vendor/maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./vendor/maplibre/maplibre-gl-csp.js"></script>
-  <script type="module" src="./app.js"></script>
+  <!-- Render waits for this, so a stored theme is set before the first paint. -->
+  <script type="module" blocking="render" src="./app.js"></script>
 </head>
 <body>
 <div class="app" id="app">
@@ -23,6 +25,7 @@
         <a id="nav-latest" href="#latest">Latest</a>
         <a id="nav-method" href="#method">How it works</a>
       </nav>
+      <button type="button" id="theme">Dark theme</button>
     </div>
     <div class="dates" id="dates" hidden>
       <div class="pick">

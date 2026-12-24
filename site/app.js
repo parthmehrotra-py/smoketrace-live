@@ -34,7 +34,32 @@ const node = (tag, text, className) => {
   return element;
 };
 
-const map = createMap(el("map"), el("air"), el("wind"), el("labels"), el("map-note"));
+// Theme: the system's until the visitor chooses. CSS follows the data-theme attribute.
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+let choice = null;
+try { choice = localStorage.getItem("theme"); } catch { /* Storage blocked: follow the system. */ }
+if (choice !== "light" && choice !== "dark") choice = null;
+const isDark = () => (choice ?? (systemDark.matches ? "dark" : "light")) === "dark";
+
+function showTheme() {
+  if (choice) document.documentElement.dataset.theme = choice;
+  el("theme").textContent = isDark() ? "Light theme" : "Dark theme";
+}
+
+showTheme();
+const map = createMap(el("map"), el("air"), el("wind"), el("labels"), el("map-note"), isDark());
+
+el("theme").addEventListener("click", () => {
+  choice = isDark() ? "light" : "dark";
+  try { localStorage.setItem("theme", choice); } catch { /* The choice lasts for this visit. */ }
+  showTheme();
+  map.theme(isDark());
+});
+systemDark.addEventListener("change", () => {
+  if (choice) return;
+  showTheme();
+  map.theme(isDark());
+});
 let sequence = 0, indexRequest, index, snapshot = null, hours = 24, timer = 0, shownDay = "";
 
 // Shape checks for the fields this page reads.
