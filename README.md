@@ -2,7 +2,7 @@
 
 Where did Delhi's air come from, and which detected fires could it have passed on the way?
 
-SmokeTrace started as a three-person hackathon project by Team Codevaders. Version 2 is Parth Mehrotra's continuation. The first version is described [at the end](#version-1-hackathon).
+Version 2 is designed and built by Parth Mehrotra. Version 1 was a three-person hackathon project by Team Codevaders, described [at the end](#version-1-hackathon).
 
 ## What version 2 does
 
@@ -112,7 +112,13 @@ To repeat the PM2.5 check, see "Reproduce" in [RESULTS_V2.md](evaluation/RESULTS
 
 This repository has no LICENSE file, and no licence has been granted to reuse its code. Third-party data and libraries keep their own terms.
 
-## Team
+---
+
+## Version 1 (hackathon)
+
+AI First Hackathon, Summer School '26. Track: AI for Bharat, Governance & Social Impact.
+
+Built by Team Codevaders:
 
 | Member | Role in the hackathon build |
 |---|---|
@@ -121,12 +127,6 @@ This repository has no LICENSE file, and no licence has been granted to reuse it
 | **Sayan Biswas** | Frontend & UI |
 
 [Original repository](https://github.com/parthmehrotra-py/SMOKETRACE)
-
----
-
-## Version 1 (hackathon)
-
-AI First Hackathon, Summer School '26. Track: AI for Bharat, Governance & Social Impact.
 
 Crop residue burning in Punjab and Haryana can send smoke into Delhi in winter. Version 1 ranked fire detections by how plausibly their smoke could reach Delhi, using a Gaussian plume model (Pasquill-Gifford coefficients, fire radiative power standing in for emission rate) and one wind reading. Each detection got a relative plausibility score out of 100 from wind alignment, concentration and time consistency. It is not a machine-learned model. Its code and test fixtures are kept for comparison. Its exploratory PM2.5 check used one station: [evaluation/RESULTS.md](evaluation/RESULTS.md).
 
