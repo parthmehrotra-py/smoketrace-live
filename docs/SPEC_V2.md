@@ -47,6 +47,10 @@ Requested by the owner on 24 December 2026: use the current year, and allow the 
 - **Fire product by date:** the standard product when FIRMS reports it available for the whole window, otherwise near-real-time. Never mix the two in one file, and name the one used.
 - **Request cost:** fetch wind in blocks of up to 14 days and reuse each block, about 1,215 weighted Open-Meteo calls for the season instead of about 14,800.
 
+### Repeated heat sources
+
+Approved by the owner on 24 December 2026. FIRMS near-real-time data does not mark kilns, factories or power plants. A detection is left out of the ranking when it lies within 0.4 km of a source point: a reference detection whose neighbours within 0.4 km fall on at least 5 dates spanning at least 21 days. The reference period is 1 October to 30 November 2026, and the rule applies to targets from 1 October 2026 on, so a season day is screened with later detections too. Left-out detections stay in the file and are shown separately. This is a screening rule; no site was individually confirmed.
+
 ### Method
 
 1. **Trace the air backwards.** Start at Delhi at target hour T and step back 48 h in 15-minute steps, using the average of the wind at both ends of each step (Petterssen method). Interpolate wind linearly in space and time.

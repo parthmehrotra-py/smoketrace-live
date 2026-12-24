@@ -8,9 +8,24 @@
 | Current stage | Stage 5 local release is ready for approval. GitHub publication and production verification are pending. |
 | Security | Tracked key default removed from the current tree. Original Git history still contains the revoked credential. The replacement was passed only to the verification process and the temporary handoff file was cleared. |
 
+## V2 website, Stage D evidence · 2026-12-24
+
+Scope: [SPEC_V2.md](SPEC_V2.md) Stage D, plus the approved heat source rule. Status: complete and awaiting owner review. Nothing is published.
+
+- **Added** the season map, date choice, 48-hour slider, ranked areas, Latest and How it works, in `site/`. MapLibre GL 5.24.2 and Anek Latin are self-hosted. Leaflet, Motion and Barlow are gone. The page reads only files built in advance.
+- **Repeated heat sources.** `python -m scripts.build_heat_sources 2026-10-01 2026-11-30 --product VIIRS_NOAA20_NRT` flags 428 of 14,243 detections from 409 source points. The model is now `trajectory-ensemble-3`.
+- **Check of that rule** on 14,396 NOAA-20 standard detections, October and November 2025, where FIRMS labels other static land sources (type 2). It flagged 385, of which 234 carry the label, out of 251 labelled: 61% of flagged, 93% of labelled. A 1 km radius gave 27% of flagged with the detection's own neighbourhood, so 0.4 km was chosen on these data. This is not an independent test of the radius. The labelled CSVs and the comparison script are not in the repository.
+- **Season rebuilt.** 59 of 61 days: 52 agree, 2 disagree (6 October, 13 November), 5 with no fire near a path (11, 12, 13, 17 and 30 October). 16 November stays the default: 455 of 858 supported, Panipat first with 34%. One Panipat detection holds 87% of that area's influence, and the page says so. Paths and passing models are identical to the earlier build; only the left-out detections differ.
+- **Review.** A separate read-only review found no wrong number, key exposure or broken view. Its four findings (legend wording, one-detection note, how the check was reported, a warning that could carry over to Latest) are fixed.
+- **Slider.** 4x CPU throttle, 40 moves, hardware GPU: median 20 to 27 ms, maximum 34 ms. Software rendering misses the 50 ms target (median 62 to 83 ms), as did one run on a busy machine. Not measured on a phone.
+- **Not checked:** a physical phone, Firefox, Safari, a screen reader, and `latest.json` from a real run.
+- **Before publishing:** review how India's external boundary appears, and switch the Pages workflow from v1 to v2 (Stage F).
+
+**Next task after owner review:** Stage E, the PM2.5 check. It needs a free OpenAQ key.
+
 ## V2 model, Stage C evidence · 2026-12-24
 
-Scope: [SPEC_V2.md](SPEC_V2.md) Stage C. Status: complete. The 2026 season is built. The Stage D website is in progress.
+Scope: [SPEC_V2.md](SPEC_V2.md) Stage C. Status: complete. The figures below are the first season build, before repeated heat sources were left out; see Stage D.
 
 - **Added** `backend/app/snapshot_v2.py` (schema 2 and validator) and `scripts/build_v2.py` with `latest`, `day DATE`, `range START END`, `validate` and `compare`. Any date from 2020 can be chosen.
 - **Regression case.** 13 November 2024 09:00 UTC: 763 detections, 190 supported, 298,586 bytes raw and 72,814 gzip. The same inputs give the same snapshot id.
@@ -23,10 +38,8 @@ Scope: [SPEC_V2.md](SPEC_V2.md) Stage C. Status: complete. The 2026 season is bu
 - **Missing days.** 1 and 2 October. FIRMS reported the standard product to 30 September 2026 and near-real-time from 1 October, so neither covers their 48-hour windows.
 - **Checks.** The validator passed all 59 files. A separate script using only the published files found no mismatch in hashes, windows, support flags, counts, area totals, shares or order. Gitleaks found nothing.
 - **Interrupted once.** Windows refused to replace a file at 13 November, probably because another program had it open. `atomic_write` now retries for about 3 seconds. Finished days were kept.
-- **Open accuracy issue: fixed heat sources.** Near-real-time data does not mark industrial heat. 610 of 14,187 detections lie within about 1 km of detections on at least 5 dates spanning at least 21 days, a pattern that fits kilns, factories or power plants. This is a screening rule and no site was confirmed. They hold more than 20% of the influence on 14 of the 55 days with a finding, and 3% on the default day. Removing them changes scientific output and needs owner approval.
+- **Accuracy issue, resolved in Stage D: fixed heat sources.** Near-real-time data does not mark industrial heat. 610 of 14,187 detections lie within about 1 km of detections on at least 5 dates spanning at least 21 days, a pattern that fits kilns, factories or power plants. This is a screening rule and no site was confirmed. They hold more than 20% of the influence on 14 of the 55 days with a finding, and 3% on the default day. Removing them changes scientific output and needs owner approval.
 - **Known limit.** A forced rebuild can replace a complete day with an incomplete one. It is flagged, and the next `range` run repairs it.
-
-**Next task:** owner decision on fixed heat sources, then finish and review Stage D.
 
 ## V2 model, Stage B evidence · 2026-12-24
 

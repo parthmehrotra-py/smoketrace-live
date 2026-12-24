@@ -269,9 +269,8 @@ def test_repeated_heat_sources_are_shown_apart(page, site):
     expect(page.locator("#heat-rule")).to_contain_text(
         "within 0.4 km on at least 5 dates spanning at least 21 days")
     expect(page.locator("#heat-method")).to_contain_text("No site was individually confirmed")
-    expect(page.locator("#heat-method blockquote")).to_have_text(
-        '"On October and November 2025 detections, the same rule found 93% of the detections NASA labels as '
-        'fixed land sources; 61% of what it flagged carried that label."')
+    expect(page.locator("#heat-method")).to_contain_text("It found 234 of the 251 labelled detections (93%)")
+    expect(page.locator("#heat-method blockquote")).to_have_count(0)
     assert not BANNED.search(page.locator("body").inner_text())
 
 
@@ -411,6 +410,27 @@ def test_districts_with_supported_fires_outside_the_list_are_explained(page, sit
     expect(_area(page, re.escape("Kasur (Pakistan)"))).to_contain_text("2 supported")
 
 
+def test_legend_dominant_detection_and_no_season_warning_on_latest(page, site):
+    areas = [_group("Hisar", "IND", ["era5", "gfs"], 0.6, detections=2),
+             _group("Jind", "IND", ["era5", "gfs"], 0.4)]
+    areas[0]["top_fire_share"] = 0.87
+    site.season([snapshot(areas=areas)])
+    site.index["days"][0]["last_failure"] = {"code": "http_503"}
+    site.latest = snapshot(mode="latest")
+    site.open(page)
+    expect(page.locator(".key")).to_contain_text("Fire passed by two or more models")
+    expect(page.locator(".key")).to_contain_text("Other fires, passed by one model or none")
+    _area(page, "Hisar").click()
+    expect(page.locator(".panel")).to_contain_text("One detection holds 87% of this area's influence.")
+    _area(page, "Jind").click()
+    expect(page.locator(".panel")).not_to_contain_text("One detection holds")
+    page.get_by_text("About this data").click()
+    expect(page.locator("#facts")).to_contain_text("A later rebuild of this day failed")
+    page.get_by_role("link", name="Latest").click()
+    expect(page.locator("#age")).to_be_visible()
+    expect(page.locator("#facts")).not_to_contain_text("A later rebuild")
+
+
 def test_a_missing_model_is_named(page, site):
     site.season([snapshot(wind_models=["gfs", "icon"], wind_failures={"ecmwf": "http_503"},
                           areas=[_group("Hisar", "IND", ["gfs", "icon"], 1.0)],
@@ -461,7 +481,7 @@ def test_area_and_slider_by_keyboard(page, site):
     expect(hisar).to_have_attribute("aria-expanded", "true")
     # The strongest supported fire is 30 h before arrival.
     expect(page.locator("#slider")).to_have_value("-30")
-    expect(page.locator(".panel p")).to_have_text(
+    expect(page.locator(".panel p").first).to_have_text(
         "2 detections here in the 48 hours, 2 supported by at least two weather models.")
     expect(page.locator(".panel li").first).to_have_text(
         "7 Nov, 13:30 IST, 8.5 MW, closest approach 12.5 km, ERA5, GFS and ICON")

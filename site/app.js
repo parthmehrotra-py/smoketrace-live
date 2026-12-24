@@ -45,7 +45,7 @@ const isTime = (v) => isText(v) && isNumber(Date.parse(v));
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const all = (list, test) => Array.isArray(list) && list.every(test);
 const isModels = (list) => all(list, (m) => Object.hasOwn(MODEL_NAMES, m));
-const isGroup = (g) => isObject(g) && isNumber(g.share) && isCount(g.detection_count)
+const isGroup = (g) => isObject(g) && isNumber(g.share) && isNumber(g.top_fire_share) && isCount(g.detection_count)
   && isCount(g.supported_count) && isModels(g.models_agreeing) && typeof g.sensitive === "boolean";
 
 function validIndex(data) {
@@ -195,6 +195,9 @@ function detail(area, members) {
   const supported = members.filter((m) => m.fire.supported);
   panel.append(node("p", `${plural(area.detection_count, "detection")} here in the 48 hours, `
     + `${count(area.supported_count)} supported by at least two weather models.`));
+  if (area.top_fire_share >= 0.5 && area.detection_count > 1) {
+    panel.append(node("p", `One detection holds ${percent(area.top_fire_share)} of this area's influence.`));
+  }
   const list = node("ul");
   list.tabIndex = 0;
   list.setAttribute("aria-label", `Supported detections in ${areaName(area)}`);
@@ -482,6 +485,7 @@ async function showDay(requested, mine) {
 
 async function showLatest(mine) {
   clear("Loading");
+  shownDay = "";
   const season = { href: "#", text: "See the season" };
   try {
     const data = parse(await read("./data/v2/latest.json"));

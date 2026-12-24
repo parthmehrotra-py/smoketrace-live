@@ -58,8 +58,8 @@
       <ul class="key" aria-label="Map legend">
         <li><i class="k-path"></i>Air path, one per weather model</li>
         <li><i class="k-spread"></i>Range of possible paths</li>
-        <li><i class="k-fire"></i>Fire near a path in time</li>
-        <li><i class="k-other"></i>Other fires</li>
+        <li><i class="k-fire"></i>Fire passed by two or more models</li>
+        <li><i class="k-other"></i>Other fires, passed by one model or none</li>
         <li id="key-heat" hidden><i class="k-heat"></i>Repeated heat source, left out</li>
         <li><i class="k-wind"></i>Wind</li>
       </ul>
@@ -123,8 +123,7 @@
       <h2>Repeated heat sources</h2>
       <p id="heat-rule"></p>
       <p>This is a screening rule. No site was individually confirmed, and it can wrongly drop some crop fires or miss some industrial sites.</p>
-      <p>A check of the rule on earlier detections:</p>
-      <blockquote>"On October and November 2025 detections, the same rule found 93% of the detections NASA labels as fixed land sources; 61% of what it flagged carried that label."</blockquote>
+      <p>We tried the same rule on October and November 2025, where NASA labels fixed land sources. It found 234 of the 251 labelled detections (93%). Of the 385 it flagged, 234 carried that label (61%).</p>
     </section>
     <h2>Limits</h2>
     <ul>
