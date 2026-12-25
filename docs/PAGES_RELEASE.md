@@ -1,5 +1,7 @@
 # SmokeTrace Live V2 Pages release
 
+> Hosting has moved to Vercel (<https://smoketrace-live-site.vercel.app>). Latest is built by `.github/workflows/latest.yml`. `pages.yml` is no longer scheduled; the steps below apply only to a manual Pages release.
+
 ## Review the local package
 
 Run these commands from a clean checkout of the reviewed source. Python 3.13 is used by the workflows.

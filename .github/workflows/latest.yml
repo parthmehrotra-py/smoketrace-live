@@ -1,0 +1,51 @@
+name: Update Latest
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: smoketrace-latest
+  cancel-in-progress: false
+
+jobs:
+  latest:
+    if: ${{ vars.SMOKETRACE_LATEST == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - name: Build the latest file
+        env:
+          FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+        run: python -m scripts.build_v2 latest --output "$RUNNER_TEMP/latest"
+      - name: Validate the latest file
+        run: python -m scripts.build_v2 validate "$RUNNER_TEMP/latest/latest.json"
+      - name: Publish the file
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          work=$(mktemp -d)
+          mkdir "$work/site"
+          cp "$RUNNER_TEMP/latest/latest.json" "$work/latest.json"
+          printf '%s\n' '{"git": {"deploymentEnabled": false}}' > "$work/site/vercel.json"
+          cd "$work"
+          git init --quiet
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add latest.json site/vercel.json
+          git commit --quiet -m 'Update latest.json'
+          # The helper reads the token from the environment, so it is never an argument.
+          git -c credential.helper= \
+            -c credential.helper='!f() { if [ "$1" = get ]; then printf "username=x-access-token\npassword=%s\n" "$GITHUB_TOKEN"; fi; }; f' \
+            push --quiet --force "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" HEAD:refs/heads/latest-data

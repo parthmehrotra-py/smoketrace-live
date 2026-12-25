@@ -23,6 +23,7 @@ expect = playwright.expect
 ROOT = Path(__file__).resolve().parents[2]
 TILES = "https://tiles.openfreemap.org/"
 TERRAIN = "https://s3.amazonaws.com/elevation-tiles-prod/"
+LATEST = "https://raw.githubusercontent.com/parthmehrotra-py/smoketrace-live/latest-data/latest.json"
 AGREE = "Air reaching Delhi passed near fires in Hisar, Jind and Karnal"
 BANNED = re.compile(r"caused|source of the smoke|probability|confidence|\u2014", re.IGNORECASE)
 
@@ -144,6 +145,7 @@ class Site:
         context.route(TILES + "**", self._tiles)
         context.route(TERRAIN + "**", lambda route: route.fulfill(content_type="image/png", body=_png()))
         context.route("**/data/v2/**", self._data)
+        context.route(LATEST, self._latest)
         context.add_init_script(
             "addEventListener('securitypolicyviolation', e => console.error('CSP ' + e.violatedDirective))")
         self.season([snapshot()])
@@ -177,12 +179,17 @@ class Site:
         else:
             route.fulfill(body=b"", headers={"Access-Control-Allow-Origin": "*"})
 
+    def _latest(self, route):
+        headers = {"Access-Control-Allow-Origin": "*"}
+        if self.latest:
+            route.fulfill(json=self.latest, headers=headers)
+        else:
+            route.fulfill(status=404, body="", headers=headers)
+
     def _data(self, route):
         name = route.request.url.split("/")[-1]
         if name == "index.json":
             route.fulfill(json=self.index)
-        elif name == "latest.json" and self.latest:
-            route.fulfill(json=self.latest)
         elif name[:-5] in self.days:
             route.fulfill(body=self.days[name[:-5]], content_type="application/json")
         else:

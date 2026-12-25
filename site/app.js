@@ -5,6 +5,8 @@ const el = (id) => document.getElementById(id);
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MODEL_NAMES = { era5: "ERA5", gfs: "GFS", icon: "ICON", ecmwf: "ECMWF" };
 const STALE_HOURS = 6;
+// Latest is rebuilt every 3 hours on its own branch, so the site is not redeployed for it.
+const LATEST_URL = "https://raw.githubusercontent.com/parthmehrotra-py/smoketrace-live/latest-data/latest.json";
 // The box fires are fetched in (LIVE_BBOX in backend/app/config.py) and the hours each path is traced.
 const FIRE_AREA = { west: 73.5, south: 27, east: 79, north: 33 };
 const PATH_HOURS = 48;
@@ -541,7 +543,7 @@ async function showLatest(mine) {
   shownDay = "";
   const season = { href: "#", text: "See the season" };
   try {
-    const data = parse(await read("./data/v2/latest.json"));
+    const data = parse(await read(LATEST_URL));
     if (mine !== sequence) return;
     if (!validSnapshot(data) || data.mode !== "latest") throw new Error("invalid latest");
     render(data);

@@ -2,6 +2,8 @@
 
 Where did Delhi's air come from, and which detected fires could it have passed on the way?
 
+Site: <https://smoketrace-live-site.vercel.app>
+
 Version 2 is designed and built by Parth Mehrotra. Version 1 was a three-person hackathon project by Team Codevaders, described [at the end](#version-1-hackathon).
 
 ## What version 2 does
@@ -11,7 +13,7 @@ It traces the air arriving in Delhi back 48 hours and compares those paths with 
 The page in `site/` shows:
 
 - **Season:** built days from October and November 2026, with a map, a 48-hour slider and the fire areas.
-- **Latest:** the same view for a current file. Latest is not automated yet.
+- **Latest:** the same view for a current file. `.github/workflows/latest.yml` rebuilds it about every 3 hours once the repository variable `SMOKETRACE_LATEST` is `true` and the secret `FIRMS_MAP_KEY` is set. A failed run keeps the last good file, and the page shows its age.
 - **How it works:** method, the PM2.5 check, limits, sources and credits.
 
 ## How the 54 paths work

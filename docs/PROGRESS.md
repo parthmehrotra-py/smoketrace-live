@@ -8,6 +8,11 @@
 | Current stage | V2 Stage E (evaluation) is done. Stage F (release) is next. Publication requires separate approval. |
 | Security | Tracked key default removed from the current tree. Original Git history still contains the revoked credential. The replacement was passed only to the verification process and the temporary handoff file was cleared. |
 
+## V2 release, Stage F
+
+- **Built:** `latest.yml` builds, validates and publishes `latest.json` to the `latest-data` branch every 3 hours. The site is hosted on Vercel and the `pages.yml` schedule is removed.
+- **Not yet run on GitHub.** It needs the variable `SMOKETRACE_LATEST=true` and the secret `FIRMS_MAP_KEY`.
+
 ## V2 evaluation, Stage E evidence · 2026-12-24
 
 Scope: [SPEC_V2.md](SPEC_V2.md) Stage E, PM2.5 check. Status: complete and awaiting owner review.
