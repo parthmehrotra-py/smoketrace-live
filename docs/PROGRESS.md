@@ -11,7 +11,7 @@
 ## V2 release, Stage F
 
 - **Built:** `latest.yml` builds, validates and publishes `latest.json` to the `latest-data` branch every 3 hours. The site is hosted on Vercel and the `pages.yml` schedule is removed.
-- **Not yet run on GitHub.** It needs the variable `SMOKETRACE_LATEST=true` and the secret `FIRMS_MAP_KEY`.
+- **First run on GitHub:** 25 December 2026, started by hand, [passed](https://github.com/parthmehrotra-py/smoketrace-live/actions/runs/51804513253). 90 detections, 7 supported, all three weather models. Latest loaded on the live site at 1440 px and 390 px with no browser errors. A scheduled run has not been checked yet.
 
 ## V2 evaluation, Stage E evidence · 2026-12-24
 
